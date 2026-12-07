@@ -1,0 +1,58 @@
+//
+//  CheeseSteakApp.swift
+//  Cheese-Steak
+//
+//  App entry point. Cheese Steak has:
+//    - a menu bar icon with a short menu (MenuBarMenu.swift), and
+//    - a main window with everything else (MainWindowView.swift), opened from
+//      that menu with "Settings…".
+//  There is no Dock icon (`LSUIElement` = YES in the target's build settings).
+//  Closing the window does not quit the app; switching keeps running in the
+//  background until you choose Quit from the menu bar.
+//
+//  What it does: keeps exactly one YubiKey's OpenPGP applet active.
+//    - At the desk (primary key plugged in): primary key ON, laptop key OFF.
+//    - Away (primary key not plugged in): laptop key ON.
+//  See SwitchPolicy.swift for the exact rules and KeySwitcher.swift for how
+//  and when they are applied.
+//
+
+import SwiftUI
+
+@main
+struct CheeseSteakApp: App {
+    /// Identifier used to open the main window from the menu.
+    static let mainWindowID = "main"
+    /// Identifier used to open the About window from the menu.
+    static let aboutWindowID = "about"
+
+    /// Created once when the app launches. Creating it starts monitoring
+    /// immediately, even before you open the menu or the window.
+    @State private var switcher = KeySwitcher()
+
+    var body: some Scene {
+        // The main window. `Window` (not `WindowGroup`) means there is only
+        // ever one of it; opening it again just brings it forward.
+        Window("Cheese Steak", id: Self.mainWindowID) {
+            MainWindowView(switcher: switcher)
+        }
+        // Do not open the window when the app launches (including at login).
+        .defaultLaunchBehavior(.suppressed)
+
+        // The About window: purpose, copyright and license (AboutView.swift).
+        Window("About Cheese Steak", id: Self.aboutWindowID) {
+            AboutView()
+        }
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .windowResizability(.contentSize)
+
+        MenuBarExtra {
+            MenuBarMenu(switcher: switcher)
+        } label: {
+            Image(systemName: switcher.menuBarSymbolName)
+        }
+        // .menu = a standard macOS menu.
+        .menuBarExtraStyle(.menu)
+    }
+}

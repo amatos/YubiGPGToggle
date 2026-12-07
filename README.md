@@ -1,0 +1,102 @@
+# Cheese Steak
+
+A macOS app (menu bar icon + main window, no Dock icon) that keeps exactly one YubiKey's OpenPGP applet active.
+
+- **At the desk** (the primary key on the dock is plugged in): the primary key's OpenPGP is **on**, and the laptop key's OpenPGP is **off**.
+- **Away** (the primary key is not plugged in): the laptop key's OpenPGP is **on**.
+
+Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses whichever key is active.
+
+## Setup
+
+1. Build and run the `Cheese-Steak` scheme in Xcode.
+2. Click the menu bar icon and choose **Settings…** (⌘,).
+3. In the window, pick the **Primary key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
+4. Turn on **Launch at login** if you want it to start automatically.
+
+Closing the window does not quit the app; switching keeps running. Quit from the menu bar icon. The window never opens by itself (not at launch, not at login).
+
+Menu bar icon: desktop computer = at desk, laptop = away, key = not set up, pause = automatic switching paused.
+
+## How it works
+
+| File | What it does |
+|---|---|
+| `CheeseSteakCore/SwitchPolicy.swift` | **The rules.** Start here for "why did it do that?" Pure logic, unit tested. |
+| `Cheese-Steak/KeySwitcher.swift` | Watches for keys coming and going and for wake from sleep, waits 3 s for things to settle, then applies the rules. |
+| `Cheese-Steak/YubiKeyCardReader.swift` | The only code that talks to hardware (Apple's CryptoTokenKit). |
+| `CheeseSteakCore/ManagementProtocol.swift` | Bytes for the YubiKey Management applet, the same protocol `ykman config usb` uses. |
+| `CheeseSteakCore/OpenPGPProtocol.swift` | Reads a key's serial without upsetting gpg (see below). |
+| `Cheese-Steak/USBDeviceScanner.swift` | Reads the USB device tree (like `ioreg -p IOUSB`) to see whether each key is in the Mac or on a hub/dock. |
+| `CheeseSteakCore/USBConnection.swift` | Matches smart card readers to USB devices by firmware version. |
+| `CheeseSteakCore/YubiKeyDeviceInfo.swift` | Turns form factor + firmware into a model name like "YubiKey 5C Nano". |
+| `Cheese-Steak/MainWindowView.swift` | The main window. No logic. |
+| `Cheese-Steak/MenuBarMenu.swift` | The short menu bar menu (status, pause, open window, quit). |
+| `Cheese-Steak.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. |
+
+Turning an applet on or off makes the YubiKey reboot itself. It disappears from USB for a second or two and comes back. `ykman` does the same thing. The reboot triggers one more check, which finds nothing left to do.
+
+`CheeseSteakCore/` is compiled into both the app and the tests. The tests never touch hardware.
+
+## 3am troubleshooting
+
+**See what the app is doing:**
+
+```sh
+log stream --predicate 'subsystem == "com.alberthmatos.CheeseSteak"' --level info
+# or the last hour:
+log show --last 1h --predicate 'subsystem == "com.alberthmatos.CheeseSteak"' --info
+```
+
+The main window also shows recent activity.
+
+**Do by hand what the app does:**
+
+```sh
+ykman list
+ykman --device <serial> info
+ykman --device <serial> config usb --disable openpgp
+ykman --device <serial> config usb --enable openpgp
+```
+
+Pause **Automatic switching** in the menu first, or the app will undo your change.
+
+**Which keys gpg will use right now:**
+
+```sh
+gpg-connect-agent "scd keyinfo --list" /bye
+```
+
+Each line ends with the card serial (`...0006<serial>0000`) holding that key.
+
+### gpg gotchas (found while building this)
+
+- **`gpg --card-status` lies after a key's OpenPGP is disabled.** It may still show that key, with "Version 1.0" and no name or keys. That's scdaemon showing the key's PIV applet. Use `scd keyinfo --list` (above) instead: it correctly lists only the active key.
+- **No scdaemon restart is needed.** scdaemon notices the switch by itself. The app couldn't restart it anyway, because the App Sandbox blocks the gpg-agent socket.
+- **Never select the Management applet on a key gpg is using.** Doing so leaves gpg answering `Card error` until scdaemon restarts. That's why the app identifies keys through the OpenPGP applet (`OpenPGPProtocol.swift`). If gpg is ever stuck on `Card error`:
+
+  ```sh
+  gpgconf --kill scdaemon   # gpg-agent starts a fresh one on next use
+  ```
+
+### Model and port shown in the window
+
+In the main window, each plugged-in key shows its model, firmware and where it is plugged in, e.g. `YubiKey 5C Nano · fw 5.7.1 · In the Mac`.
+
+- **Model shows just "YubiKey"**: the model comes from the Management applet, which the app only reads while that key's OpenPGP is off (see the gotcha above). It is remembered once learned, so it fills in after the app first switches that key, or after you pause automatic switching and toggle it by hand once.
+- **"Port unknown"**: the app matches readers to USB devices by firmware version, because both keys have the same USB name. Two keys with the same firmware, plugged in different places, can't be told apart.
+- **"In a USB port"**: plugged in without a hub, but not into a port the app recognises as the Mac's own (e.g. a Thunderbolt dock's own controller, or an Intel Mac).
+
+### Other things that can go wrong
+
+- **"configuration lock code"**: the key was locked with `ykman config set-lock-code`. The app won't change a locked key.
+- **"would turn off every smart card app"**: a safety net. The app talks to keys through the smart card interface, so it refuses any change that would leave a key with no smart card apps, because the key would then be unreachable.
+- **Settings**: stored in the app's sandbox container. To reset, pick "Not set" in the Settings window.
+
+## Tests
+
+```sh
+xcodebuild test -scheme CheeseSteakTests -destination 'platform=macOS'
+```
+
+The test data is real bytes captured from the two YubiKeys this app was built against.

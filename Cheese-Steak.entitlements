@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The app runs in the App Sandbox (also set by ENABLE_APP_SANDBOX in the build settings). -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- Lets the sandboxed app talk to YubiKeys as smart cards through CryptoTokenKit.
+	     Without this, TKSmartCardSlotManager.default is nil and nothing works. -->
+	<key>com.apple.security.smartcard</key>
+	<true/>
+</dict>
+</plist>
