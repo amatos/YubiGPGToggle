@@ -62,13 +62,14 @@ struct MenuBarView: View {
         }
     }
 
-    /// "Not set" plus every serial we have ever seen.
+    /// "Not set" plus every serial we have ever seen, with its model if known.
     @ViewBuilder
     private var serialOptions: some View {
         Text("Not set").tag(UInt32?.none)
         ForEach(switcher.knownSerials, id: \.self) { serial in
             let pluggedIn = switcher.connectedKeys.contains { $0.serial == serial }
-            Text("\(String(serial))\(pluggedIn ? "" : " (unplugged)")").tag(UInt32?.some(serial))
+            let model = switcher.knownDeviceInfo[serial].map { " · \($0.modelName)" } ?? ""
+            Text("\(String(serial))\(model)\(pluggedIn ? "" : " (unplugged)")").tag(UInt32?.some(serial))
         }
     }
 
@@ -82,6 +83,10 @@ struct MenuBarView: View {
                 HStack {
                     VStack(alignment: .leading) {
                         Text("\(String(key.serial)) \(role(of: key.serial))")
+                        Text(details(of: key))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .help(key.slotName)
                         Text("OpenPGP \(key.isOpenPGPEnabled ? "ON" : "OFF")")
                             .font(.caption)
                             .foregroundStyle(key.isOpenPGPEnabled ? .green : .secondary)
@@ -148,6 +153,21 @@ struct MenuBarView: View {
         case .notConfigured:
             return "Pick a desk key and a laptop key below."
         }
+    }
+
+    /// e.g. "YubiKey 5C Nano · fw 5.7.1 · In the Mac".
+    private func details(of key: ConnectedYubiKey) -> String {
+        var parts: [String] = []
+        if let info = key.deviceInfo {
+            parts.append(info.modelName)
+            parts.append("fw \(info.firmwareVersion)")
+        } else {
+            // The model can only be read while OpenPGP is off; see KeySwitcher.knownDeviceInfo.
+            parts.append("YubiKey")
+            if let firmware = key.firmwareVersion { parts.append("fw \(firmware)") }
+        }
+        parts.append(key.connection?.description ?? "Port unknown")
+        return parts.joined(separator: " · ")
     }
 
     private func role(of serial: UInt32) -> String {

@@ -11,7 +11,7 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 
 1. Build and run the `Cheese-Steak` scheme in Xcode.
 2. Click the menu bar icon.
-3. Pick the **Desk key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints.
+3. Pick the **Desk key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
 4. Turn on **Launch at login** if you want it to start automatically.
 
 Menu bar icon: desktop computer = at desk, laptop = away, key = not set up, pause = automatic switching paused.
@@ -25,6 +25,9 @@ Menu bar icon: desktop computer = at desk, laptop = away, key = not set up, paus
 | `Cheese-Steak/YubiKeyCardReader.swift` | The only code that talks to hardware (Apple's CryptoTokenKit). |
 | `CheeseSteakCore/ManagementProtocol.swift` | Bytes for the YubiKey Management applet, the same protocol `ykman config usb` uses. |
 | `CheeseSteakCore/OpenPGPProtocol.swift` | Reads a key's serial without upsetting gpg (see below). |
+| `Cheese-Steak/USBDeviceScanner.swift` | Reads the USB device tree (like `ioreg -p IOUSB`) to see whether each key is in the Mac or on a hub/dock. |
+| `CheeseSteakCore/USBConnection.swift` | Matches smart card readers to USB devices by firmware version. |
+| `CheeseSteakCore/YubiKeyDeviceInfo.swift` | Turns form factor + firmware into a model name like "YubiKey 5C Nano". |
 | `Cheese-Steak/MenuBarView.swift` | The UI. No logic. |
 | `Cheese-Steak.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. |
 
@@ -72,6 +75,14 @@ Each line ends with the card serial (`...0006<serial>0000`) holding that key.
   ```sh
   gpgconf --kill scdaemon   # gpg-agent starts a fresh one on next use
   ```
+
+### Model and port shown in the menu
+
+Each plugged-in key shows its model, firmware and where it is plugged in, e.g. `YubiKey 5C Nano · fw 5.7.1 · In the Mac`.
+
+- **Model shows just "YubiKey"**: the model comes from the Management applet, which the app only reads while that key's OpenPGP is off (see the gotcha above). It is remembered once learned, so it fills in after the app first switches that key, or after you pause automatic switching and toggle it by hand once.
+- **"Port unknown"**: the app matches readers to USB devices by firmware version, because both keys have the same USB name. Two keys with the same firmware, plugged in different places, can't be told apart.
+- **"In a USB port"**: plugged in without a hub, but not into a port the app recognises as the Mac's own (e.g. a Thunderbolt dock's own controller, or an Intel Mac).
 
 ### Other things that can go wrong
 

@@ -31,3 +31,18 @@ struct OpenPGPProtocolTests {
         #expect(OpenPGPProtocol.yubiKeySerial(fromApplicationID: hexData("d27600012401030400063214607a0000")) == nil)
     }
 }
+
+struct OpenPGPFirmwareVersionTests {
+
+    @Test func parsesBCDVersion() {
+        #expect(OpenPGPProtocol.firmwareVersion(fromGetVersionResponse: hexData("050701")) == FirmwareVersion(5, 7, 1))
+        #expect(OpenPGPProtocol.firmwareVersion(fromGetVersionResponse: hexData("050403")) == FirmwareVersion(5, 4, 3))
+        // BCD: 0x10 is ten.
+        #expect(OpenPGPProtocol.firmwareVersion(fromGetVersionResponse: hexData("050210")) == FirmwareVersion(5, 2, 10))
+    }
+
+    @Test func rejectsBadVersionResponses() {
+        #expect(OpenPGPProtocol.firmwareVersion(fromGetVersionResponse: hexData("0507")) == nil)
+        #expect(OpenPGPProtocol.firmwareVersion(fromGetVersionResponse: hexData("05070a")) == nil)
+    }
+}

@@ -50,8 +50,23 @@ nonisolated struct YubiKeyDeviceConfig: Equatable, Sendable {
     /// True when someone has set a configuration lock code with
     /// `ykman config set-lock-code`. We cannot change a locked key.
     var isConfigLocked: Bool
+    /// The physical shape (USB-A/C, keychain/nano, ...).
+    var formFactor: YubiKeyFormFactor? = nil
+    var firmwareVersion: FirmwareVersion? = nil
+    /// The applications this model supports over NFC. Nil or empty: no NFC.
+    var nfcSupported: YubiKeyCapability? = nil
 
     var isOpenPGPEnabled: Bool { usbEnabled.contains(.openPGP) }
+
+    /// Which model this is, or nil if the key did not report its firmware version.
+    var deviceInfo: YubiKeyDeviceInfo? {
+        guard let firmwareVersion else { return nil }
+        return YubiKeyDeviceInfo(
+            formFactor: formFactor ?? YubiKeyFormFactor(rawValue: 0),
+            firmwareVersion: firmwareVersion,
+            hasNFC: !(nfcSupported ?? []).isEmpty
+        )
+    }
 }
 
 /// Constants and helpers for the YubiKey Management application.
@@ -79,9 +94,12 @@ nonisolated enum ManagementProtocol {
         static let usbSupported: UInt8 = 0x01
         static let serial: UInt8 = 0x02
         static let usbEnabled: UInt8 = 0x03
+        static let formFactor: UInt8 = 0x04
+        static let firmwareVersion: UInt8 = 0x05
         static let configLock: UInt8 = 0x0A
         /// Asks the YubiKey to reboot after a write so the change takes effect.
         static let reboot: UInt8 = 0x0C
+        static let nfcSupported: UInt8 = 0x0D
     }
 
     // MARK: - Parsing
@@ -135,7 +153,15 @@ nonisolated enum ManagementProtocol {
                 YubiKeyCapability(rawValue: UInt16(truncatingIfNeeded: bigEndianInteger($0)))
             },
             // yubikit treats exactly 0x01 as "locked".
-            isConfigLocked: tags[Tag.configLock] == Data([0x01])
+            isConfigLocked: tags[Tag.configLock] == Data([0x01]),
+            formFactor: tags[Tag.formFactor].flatMap(\.first).map(YubiKeyFormFactor.init(rawValue:)),
+            // Three plain bytes (not BCD): 05 07 01 is 5.7.1.
+            firmwareVersion: tags[Tag.firmwareVersion].flatMap { bytes in
+                bytes.count == 3 ? FirmwareVersion(bytes[bytes.startIndex], bytes[bytes.startIndex + 1], bytes[bytes.startIndex + 2]) : nil
+            },
+            nfcSupported: tags[Tag.nfcSupported].map {
+                YubiKeyCapability(rawValue: UInt16(truncatingIfNeeded: bigEndianInteger($0)))
+            }
         )
     }
 

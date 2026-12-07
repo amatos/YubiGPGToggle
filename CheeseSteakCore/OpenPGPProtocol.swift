@@ -28,6 +28,11 @@ nonisolated enum OpenPGPProtocol {
     static let instructionGetData: UInt8 = 0xCA
     static let dataObjectApplicationID: UInt16 = 0x004F
 
+    /// Yubico's own GET VERSION instruction on its OpenPGP applet. Returns the
+    /// YubiKey firmware version without leaving the OpenPGP applet, so it is
+    /// as safe to send as GET DATA. (yubikey-manager: `yubikit/openpgp.py`.)
+    static let instructionGetFirmwareVersion: UInt8 = 0xF1
+
     /// Status word returned when the applet does not exist or is disabled.
     static let statusFileNotFound: UInt16 = 0x6A82
 
@@ -52,5 +57,18 @@ nonisolated enum OpenPGPProtocol {
         // BCD only ever contains 0-9; if we see A-F it isn't a BCD serial.
         guard digits.allSatisfy(\.isNumber) else { return nil }
         return UInt32(digits)
+    }
+
+    /// Parses the answer to GET VERSION: three BCD bytes, e.g. 05 07 01 = 5.7.1.
+    static func firmwareVersion(fromGetVersionResponse response: Data) -> FirmwareVersion? {
+        let bytes = Array(response)
+        guard bytes.count == 3 else { return nil }
+        var parts: [UInt8] = []
+        for byte in bytes {
+            let high = byte >> 4, low = byte & 0x0F
+            guard high < 10, low < 10 else { return nil }
+            parts.append(high * 10 + low)
+        }
+        return FirmwareVersion(parts[0], parts[1], parts[2])
     }
 }

@@ -7,7 +7,7 @@
 //  Every YubiKey with its smart card interface turned on shows up in macOS as
 //  a smart card reader ("slot"). We use Apple's CryptoTokenKit framework to:
 //    1. list those slots,
-//    2. find out each YubiKey's serial number and whether OpenPGP is on,
+//    2. find out each YubiKey's serial number, model and whether OpenPGP is on,
 //    3. write a new config to turn OpenPGP on or off.
 //
 //  This works inside the App Sandbox because the app has the
@@ -38,6 +38,13 @@ nonisolated struct ConnectedYubiKey: Equatable, Sendable, Identifiable {
     /// The serial number printed on the key and shown by `ykman list`.
     var serial: UInt32
     var isOpenPGPEnabled: Bool
+    /// Read over the smart card, so it is known for every key.
+    var firmwareVersion: FirmwareVersion?
+    /// The model. Only known if we have read the key's Management applet in
+    /// this session, which we only do while its OpenPGP is off.
+    var deviceInfo: YubiKeyDeviceInfo?
+    /// Where it is plugged in, or nil if we could not tell.
+    var connection: USBConnection?
 
     var id: UInt32 { serial }
 }
@@ -78,9 +85,14 @@ nonisolated enum YubiKeyCardReaderError: Error, CustomStringConvertible {
 /// at a time. Two overlapping writes to the same YubiKey would be bad.
 actor YubiKeyCardReader {
 
+    /// Models learned from the Management applet, by serial, so we can still
+    /// say what a key is after its OpenPGP has been turned on.
+    private var deviceInfoBySerial: [UInt32: YubiKeyDeviceInfo] = [:]
+
     // MARK: - Reading
 
-    /// Returns every plugged-in YubiKey we can read a serial number from.
+    /// Returns every plugged-in YubiKey we can read a serial number from,
+    /// along with its model and where it is plugged in, when we can tell.
     ///
     /// Readers that are not YubiKeys (or that fail for any reason) are skipped,
     /// and the reason is passed to `onSkip` so it can be logged.
@@ -96,6 +108,13 @@ actor YubiKeyCardReader {
                 onSkip("Skipped reader \"\(slotName)\": \(error)")
             }
         }
+        let usbDevices = USBDeviceScanner.yubiKeys()
+        for index in keys.indices {
+            keys[index].deviceInfo = deviceInfoBySerial[keys[index].serial]
+            keys[index].connection = USBConnectionMatcher.connection(
+                forSlotName: keys[index].slotName, firmware: keys[index].firmwareVersion, among: usbDevices
+            )
+        }
         return keys
     }
 
@@ -103,15 +122,20 @@ actor YubiKeyCardReader {
     ///
     /// Step 1: try the OpenPGP applet. If it answers, OpenPGP is ON, and its
     ///         application ID contains the serial number. This is safe while
-    ///         gpg is using the key.
+    ///         gpg is using the key. We also ask it for the firmware version,
+    ///         which is how we find the key in the USB device list.
     /// Step 2: if the OpenPGP applet is missing, OpenPGP is OFF, so gpg cannot
     ///         be using this key. Only then is it safe to ask the Management
-    ///         applet for the serial number.
+    ///         applet for the serial number. It also tells us the model,
+    ///         which we remember for when OpenPGP is back on.
     private func readKey(slotName: String, manager: TKSmartCardSlotManager) async throws -> ConnectedYubiKey {
-        try await withCardSession(slotName: slotName, manager: manager) { card in
+        let key = try await withCardSession(slotName: slotName, manager: manager) { card in
             // Step 1
             if let serial = try Self.serialFromOpenPGPApplet(card) {
-                return ConnectedYubiKey(slotName: slotName, serial: serial, isOpenPGPEnabled: true)
+                return ConnectedYubiKey(
+                    slotName: slotName, serial: serial, isOpenPGPEnabled: true,
+                    firmwareVersion: Self.firmwareVersionFromOpenPGPApplet(card)
+                )
             }
             // Step 2
             try Self.selectManagementApplication(card)
@@ -119,8 +143,15 @@ actor YubiKeyCardReader {
             guard let serial = config.serial else {
                 throw YubiKeyCardReaderError.notAYubiKey(slotName: slotName)
             }
-            return ConnectedYubiKey(slotName: slotName, serial: serial, isOpenPGPEnabled: config.isOpenPGPEnabled)
+            return ConnectedYubiKey(
+                slotName: slotName, serial: serial, isOpenPGPEnabled: config.isOpenPGPEnabled,
+                firmwareVersion: config.firmwareVersion, deviceInfo: config.deviceInfo
+            )
         }
+        if let info = key.deviceInfo {
+            deviceInfoBySerial[key.serial] = info
+        }
+        return key
     }
 
     // MARK: - Writing
@@ -148,6 +179,12 @@ actor YubiKeyCardReader {
             return false
         }
 
+        // We read the Management config below anyway, so remember the model.
+        var learnedInfo: YubiKeyDeviceInfo?
+        defer {
+            if let learnedInfo { deviceInfoBySerial[serial] = learnedInfo }
+        }
+
         return try await withCardSession(slotName: key.slotName, manager: manager) { card in
             // Selecting Management here is fine even if gpg is using this key:
             // we are about to change it and reboot it anyway.
@@ -158,6 +195,7 @@ actor YubiKeyCardReader {
                 // The slot now holds a different key (replugged in between). Try again later.
                 throw YubiKeyCardReaderError.keyNotConnected(serial: serial)
             }
+            learnedInfo = config.deviceInfo
             if config.isOpenPGPEnabled == enabled {
                 return false
             }
@@ -241,6 +279,17 @@ actor YubiKeyCardReader {
             throw YubiKeyCardReaderError.commandFailed(command: "GET DATA (OpenPGP AID)", statusWord: status)
         }
         return OpenPGPProtocol.yubiKeySerial(fromApplicationID: aid)
+    }
+
+    /// Asks the (already selected) OpenPGP applet for the firmware version.
+    /// Nil if the key does not support it; that only costs us the location.
+    private static func firmwareVersionFromOpenPGPApplet(_ card: TKSmartCard) -> FirmwareVersion? {
+        guard let (status, response) = try? card.send(
+            ins: OpenPGPProtocol.instructionGetFirmwareVersion, p1: 0, p2: 0, data: nil, le: 0
+        ), status == ManagementProtocol.statusSuccess else {
+            return nil
+        }
+        return OpenPGPProtocol.firmwareVersion(fromGetVersionResponse: response)
     }
 
     /// Sends SELECT for the Management applet.

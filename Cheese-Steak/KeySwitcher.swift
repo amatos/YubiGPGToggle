@@ -68,6 +68,7 @@ final class KeySwitcher {
         static let laptopKeySerial = "laptopKeySerial"
         static let automaticSwitching = "automaticSwitchingEnabled"
         static let knownSerials = "knownSerials"
+        static let knownDeviceInfo = "knownDeviceInfo"
     }
 
     /// The key that tells us "you are at your desk" (the one on the dock).
@@ -104,6 +105,11 @@ final class KeySwitcher {
     /// Every YubiKey serial we have ever seen, so you can pick a key in the
     /// menu even while it is unplugged.
     private(set) var knownSerials: [UInt32]
+
+    /// The model of every key whose model we have ever learned, by serial.
+    /// We can only read the model while a key's OpenPGP is off (see
+    /// YubiKeyCardReader), so we keep it to show while OpenPGP is on.
+    private(set) var knownDeviceInfo: [UInt32: YubiKeyDeviceInfo]
 
     // MARK: - Live state (shown in the menu)
 
@@ -152,6 +158,7 @@ final class KeySwitcher {
         // Automatic switching defaults to ON the first time the app runs.
         isAutomaticSwitchingEnabled = UserDefaults.standard.object(forKey: DefaultsKey.automaticSwitching) as? Bool ?? true
         knownSerials = (UserDefaults.standard.array(forKey: DefaultsKey.knownSerials) as? [Int] ?? []).map { UInt32($0) }
+        knownDeviceInfo = Self.loadDeviceInfo(from: .standard)
 
         if startMonitoring {
             self.startMonitoring()
@@ -231,12 +238,22 @@ final class KeySwitcher {
             log("Could not read YubiKeys: \(error)", isError: true)
             return
         }
-        connectedKeys = keys.sorted { $0.serial < $1.serial }
         rememberSerials(keys.map(\.serial))
+        rememberDeviceInfo(from: keys)
+        connectedKeys = keys
+            .map { key in
+                var key = key
+                key.deviceInfo = key.deviceInfo ?? knownDeviceInfo[key.serial]
+                return key
+            }
+            .sorted { $0.serial < $1.serial }
 
         // Unified log only (not the in-app list, which would fill up with these).
         let summary = connectedKeys
-            .map { "\($0.serial) OpenPGP \($0.isOpenPGPEnabled ? "on" : "off")" }
+            .map {
+                "\($0.serial) (\($0.deviceInfo?.modelName ?? "unknown model"), "
+                    + "\($0.connection?.description ?? "unknown port")) OpenPGP \($0.isOpenPGPEnabled ? "on" : "off")"
+            }
             .joined(separator: ", ")
         logger.info("Check (\(reason, privacy: .public)) found: \(summary.isEmpty ? "no YubiKeys" : summary, privacy: .public)")
 
@@ -323,6 +340,30 @@ final class KeySwitcher {
         guard merged != knownSerials else { return }
         knownSerials = merged
         defaults.set(merged.map(Int.init), forKey: DefaultsKey.knownSerials)
+    }
+
+    private func rememberDeviceInfo(from keys: [ConnectedYubiKey]) {
+        var merged = knownDeviceInfo
+        for key in keys {
+            if let info = key.deviceInfo { merged[key.serial] = info }
+        }
+        guard merged != knownDeviceInfo else { return }
+        knownDeviceInfo = merged
+        // JSON keys must be strings, so store as ["13125942": info].
+        let bySerialString = Dictionary(uniqueKeysWithValues: merged.map { (String($0.key), $0.value) })
+        if let data = try? JSONEncoder().encode(bySerialString) {
+            defaults.set(data, forKey: DefaultsKey.knownDeviceInfo)
+        }
+    }
+
+    private static func loadDeviceInfo(from defaults: UserDefaults) -> [UInt32: YubiKeyDeviceInfo] {
+        guard let data = defaults.data(forKey: DefaultsKey.knownDeviceInfo),
+              let bySerialString = try? JSONDecoder().decode([String: YubiKeyDeviceInfo].self, from: data) else {
+            return [:]
+        }
+        return Dictionary(uniqueKeysWithValues: bySerialString.compactMap { key, value in
+            UInt32(key).map { ($0, value) }
+        })
     }
 
     private func saveSerial(_ serial: UInt32?, forKey key: String) {
