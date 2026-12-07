@@ -31,6 +31,10 @@ struct MenuBarMenu: View {
 
         Divider()
 
+        Button("About Cheese Steak") {
+            openWindow(id: CheeseSteakApp.aboutWindowID)
+            NSApplication.shared.activate()
+        }
         Button("Settings…") {
             openWindow(id: CheeseSteakApp.mainWindowID)
             // The app has no Dock icon (LSUIElement), so macOS will not bring
