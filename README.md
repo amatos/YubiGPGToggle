@@ -1,6 +1,6 @@
 # Cheese Steak
 
-A macOS menu bar app that keeps exactly one YubiKey's OpenPGP applet active.
+A macOS app (menu bar icon + main window, no Dock icon) that keeps exactly one YubiKey's OpenPGP applet active.
 
 - **At the desk** (the desk key on the dock is plugged in): the desk key's OpenPGP is **on**, and the laptop key's OpenPGP is **off**.
 - **Away** (the desk key is not plugged in): the laptop key's OpenPGP is **on**.
@@ -10,9 +10,11 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 ## Setup
 
 1. Build and run the `Cheese-Steak` scheme in Xcode.
-2. Click the menu bar icon.
-3. Pick the **Desk key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints.
+2. Click the menu bar icon and choose **Open Cheese Steak…** (⌘O).
+3. In the window, pick the **Desk key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints.
 4. Turn on **Launch at login** if you want it to start automatically.
+
+Closing the window does not quit the app; switching keeps running. Quit from the menu bar icon. The window never opens by itself (not at launch, not at login).
 
 Menu bar icon: desktop computer = at desk, laptop = away, key = not set up, pause = automatic switching paused.
 
@@ -25,7 +27,8 @@ Menu bar icon: desktop computer = at desk, laptop = away, key = not set up, paus
 | `Cheese-Steak/YubiKeyCardReader.swift` | The only code that talks to hardware (Apple's CryptoTokenKit). |
 | `CheeseSteakCore/ManagementProtocol.swift` | Bytes for the YubiKey Management applet, the same protocol `ykman config usb` uses. |
 | `CheeseSteakCore/OpenPGPProtocol.swift` | Reads a key's serial without upsetting gpg (see below). |
-| `Cheese-Steak/MenuBarView.swift` | The UI. No logic. |
+| `Cheese-Steak/MainWindowView.swift` | The main window. No logic. |
+| `Cheese-Steak/MenuBarMenu.swift` | The short menu bar menu (status, pause, open window, quit). |
 | `Cheese-Steak.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. |
 
 Turning an applet on or off makes the YubiKey reboot itself. It disappears from USB for a second or two and comes back. `ykman` does the same thing. The reboot triggers one more check, which finds nothing left to do.
@@ -42,7 +45,7 @@ log stream --predicate 'subsystem == "com.alberthmatos.CheeseSteak"' --level inf
 log show --last 1h --predicate 'subsystem == "com.alberthmatos.CheeseSteak"' --info
 ```
 
-The menu also shows recent activity.
+The main window also shows recent activity.
 
 **Do by hand what the app does:**
 
