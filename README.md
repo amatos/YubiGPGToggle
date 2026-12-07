@@ -10,7 +10,7 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 ## Setup
 
 1. Build and run the `Cheese-Steak` scheme in Xcode.
-2. Click the menu bar icon and choose **Open Cheese Steak…** (⌘O).
+2. Click the menu bar icon and choose **Settings…** (⌘,).
 3. In the window, pick the **Desk key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints.
 4. Turn on **Launch at login** if you want it to start automatically.
 
@@ -80,7 +80,7 @@ Each line ends with the card serial (`...0006<serial>0000`) holding that key.
 
 - **"configuration lock code"**: the key was locked with `ykman config set-lock-code`. The app won't change a locked key.
 - **"would turn off every smart card app"**: a safety net. The app talks to keys through the smart card interface, so it refuses any change that would leave a key with no smart card apps, because the key would then be unreachable.
-- **Settings**: stored in the app's sandbox container. To reset, pick "Not set" in the menu.
+- **Settings**: stored in the app's sandbox container. To reset, pick "Not set" in the Settings window.
 
 ## Tests
 

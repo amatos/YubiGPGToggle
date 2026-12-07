@@ -3,7 +3,7 @@
 //  Cheese-Steak
 //
 //  The contents of the main "Cheese Steak" window (opened from the menu bar
-//  icon > "Open Cheese Steak…"). It only displays state from KeySwitcher and
+//  icon > "Settings…"). It only displays state from KeySwitcher and
 //  forwards your clicks to it; no logic lives here.
 //
 

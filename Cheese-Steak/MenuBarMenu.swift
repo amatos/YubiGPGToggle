@@ -31,13 +31,14 @@ struct MenuBarMenu: View {
 
         Divider()
 
-        Button("Open Cheese Steak…") {
+        Button("Settings…") {
             openWindow(id: CheeseSteakApp.mainWindowID)
             // The app has no Dock icon (LSUIElement), so macOS will not bring
             // the window to the front on its own. Do it explicitly.
             NSApplication.shared.activate()
         }
-        .keyboardShortcut("o")
+        // ⌘, is the standard macOS shortcut for Settings/Preferences.
+        .keyboardShortcut(",")
 
         Divider()
 

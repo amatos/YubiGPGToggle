@@ -5,7 +5,7 @@
 //  App entry point. Cheese Steak has:
 //    - a menu bar icon with a short menu (MenuBarMenu.swift), and
 //    - a main window with everything else (MainWindowView.swift), opened from
-//      that menu with "Open Cheese Steak…".
+//      that menu with "Settings…".
 //  There is no Dock icon (`LSUIElement` = YES in the target's build settings).
 //  Closing the window does not quit the app; switching keeps running in the
 //  background until you choose Quit from the menu bar.
