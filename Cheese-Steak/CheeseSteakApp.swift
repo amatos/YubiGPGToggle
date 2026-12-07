@@ -23,6 +23,8 @@ import SwiftUI
 struct CheeseSteakApp: App {
     /// Identifier used to open the main window from the menu.
     static let mainWindowID = "main"
+    /// Identifier used to open the About window from the menu.
+    static let aboutWindowID = "about"
 
     /// Created once when the app launches. Creating it starts monitoring
     /// immediately, even before you open the menu or the window.
@@ -36,6 +38,14 @@ struct CheeseSteakApp: App {
         }
         // Do not open the window when the app launches (including at login).
         .defaultLaunchBehavior(.suppressed)
+
+        // The About window: purpose, copyright and license (AboutView.swift).
+        Window("About Cheese Steak", id: Self.aboutWindowID) {
+            AboutView()
+        }
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .windowResizability(.contentSize)
 
         MenuBarExtra {
             MenuBarMenu(switcher: switcher)
