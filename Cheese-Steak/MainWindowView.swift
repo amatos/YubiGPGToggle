@@ -1,53 +1,64 @@
 //
-//  MenuBarView.swift
+//  MainWindowView.swift
 //  Cheese-Steak
 //
-//  The panel that drops down from the menu bar icon. It only displays state
-//  from KeySwitcher and forwards your clicks to it; no logic lives here.
+//  The contents of the main "Cheese Steak" window (opened from the menu bar
+//  icon > "Settings…"). It only displays state from KeySwitcher and
+//  forwards your clicks to it; no logic lives here.
 //
 
 import SwiftUI
 
-struct MenuBarView: View {
+struct MainWindowView: View {
     @Bindable var switcher: KeySwitcher
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        Form {
             statusSection
-            Divider()
             keySelectionSection
-            Divider()
             connectedKeysSection
-            Divider()
             activitySection
-            Divider()
-            footer
+            generalSection
         }
-        .padding(14)
-        .frame(width: 360)
+        .formStyle(.grouped)
+        .frame(minWidth: 480, minHeight: 560)
+        .toolbar {
+            ToolbarItem {
+                Button("Check now", systemImage: "arrow.clockwise") {
+                    switcher.scheduleCheck(reason: "Check now clicked")
+                }
+                .help("Read all YubiKeys again (after a 3 second settle delay)")
+            }
+        }
     }
 
     // MARK: - Sections
 
     private var statusSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        Section("Status") {
             HStack {
                 Image(systemName: switcher.menuBarSymbolName)
-                Text(KeySwitcher.describe(switcher.location)).font(.headline)
+                    .font(.title2)
+                VStack(alignment: .leading) {
+                    Text(KeySwitcher.describe(switcher.location)).font(.headline)
+                    Text(statusDetail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
                 if switcher.isChecking {
                     ProgressView().controlSize(.small)
                 }
             }
-            Text(statusDetail)
-                .font(.caption)
-                .foregroundStyle(.secondary)
             Toggle("Automatic switching", isOn: $switcher.isAutomaticSwitchingEnabled)
+            if let lastCheck = switcher.lastCheck {
+                LabeledContent("Last check", value: lastCheck.formatted(date: .omitted, time: .standard))
+            }
         }
     }
 
     private var keySelectionSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        Section {
             Picker("Desk key (on the dock)", selection: $switcher.deskKeySerial) {
                 serialOptions
             }
@@ -56,9 +67,12 @@ struct MenuBarView: View {
             }
             if let desk = switcher.deskKeySerial, desk == switcher.laptopKeySerial {
                 Text("The desk key and laptop key must be different keys.")
-                    .font(.caption)
                     .foregroundStyle(.red)
             }
+        } header: {
+            Text("Keys")
+        } footer: {
+            Text("Serial numbers are the ones `ykman list` prints.")
         }
     }
 
@@ -74,10 +88,9 @@ struct MenuBarView: View {
     }
 
     private var connectedKeysSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Plugged-in YubiKeys").font(.subheadline.bold())
+        Section {
             if switcher.connectedKeys.isEmpty {
-                Text("None found").font(.caption).foregroundStyle(.secondary)
+                Text("None found").foregroundStyle(.secondary)
             }
             ForEach(switcher.connectedKeys) { key in
                 HStack {
@@ -102,40 +115,35 @@ struct MenuBarView: View {
                           : "Toggle the OpenPGP applet on this key")
                 }
             }
+        } header: {
+            Text("Plugged-in YubiKeys")
+        } footer: {
+            if switcher.isAutomaticSwitchingEnabled {
+                Text("Pause automatic switching to turn keys on or off by hand.")
+            }
         }
     }
 
     private var activitySection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Recent activity").font(.subheadline.bold())
-            ScrollView {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(switcher.activity) { entry in
-                        Text("\(entry.date.formatted(date: .omitted, time: .standard))  \(entry.message)")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(entry.isError ? .red : .primary)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
+        Section("Recent activity") {
+            if switcher.activity.isEmpty {
+                Text("Nothing yet").foregroundStyle(.secondary)
             }
-            .frame(height: 120)
+            ForEach(switcher.activity) { entry in
+                Text("\(entry.date.formatted(date: .omitted, time: .standard))  \(entry.message)")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(entry.isError ? .red : .primary)
+                    .textSelection(.enabled)
+            }
         }
     }
 
-    private var footer: some View {
-        HStack {
+    private var generalSection: some View {
+        Section("General") {
             Toggle("Launch at login", isOn: Binding(
                 get: { switcher.isLaunchAtLoginEnabled },
                 set: { switcher.setLaunchAtLogin($0) }
             ))
-            Spacer()
-            Button("Check now") {
-                switcher.scheduleCheck(reason: "Check now clicked")
-            }
-            Button("Quit") {
-                NSApplication.shared.terminate(nil)
-            }
         }
     }
 
@@ -179,5 +187,5 @@ struct MenuBarView: View {
 
 #Preview {
     // startMonitoring: false so the preview never touches real YubiKeys.
-    MenuBarView(switcher: KeySwitcher(startMonitoring: false))
+    MainWindowView(switcher: KeySwitcher(startMonitoring: false))
 }

@@ -1,6 +1,6 @@
 # Cheese Steak
 
-A macOS menu bar app that keeps exactly one YubiKey's OpenPGP applet active.
+A macOS app (menu bar icon + main window, no Dock icon) that keeps exactly one YubiKey's OpenPGP applet active.
 
 - **At the desk** (the desk key on the dock is plugged in): the desk key's OpenPGP is **on**, and the laptop key's OpenPGP is **off**.
 - **Away** (the desk key is not plugged in): the laptop key's OpenPGP is **on**.
@@ -10,9 +10,11 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 ## Setup
 
 1. Build and run the `Cheese-Steak` scheme in Xcode.
-2. Click the menu bar icon.
-3. Pick the **Desk key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
+2. Click the menu bar icon and choose **Settings…** (⌘,).
+3. In the window, pick the **Desk key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
 4. Turn on **Launch at login** if you want it to start automatically.
+
+Closing the window does not quit the app; switching keeps running. Quit from the menu bar icon. The window never opens by itself (not at launch, not at login).
 
 Menu bar icon: desktop computer = at desk, laptop = away, key = not set up, pause = automatic switching paused.
 
@@ -28,7 +30,8 @@ Menu bar icon: desktop computer = at desk, laptop = away, key = not set up, paus
 | `Cheese-Steak/USBDeviceScanner.swift` | Reads the USB device tree (like `ioreg -p IOUSB`) to see whether each key is in the Mac or on a hub/dock. |
 | `CheeseSteakCore/USBConnection.swift` | Matches smart card readers to USB devices by firmware version. |
 | `CheeseSteakCore/YubiKeyDeviceInfo.swift` | Turns form factor + firmware into a model name like "YubiKey 5C Nano". |
-| `Cheese-Steak/MenuBarView.swift` | The UI. No logic. |
+| `Cheese-Steak/MainWindowView.swift` | The main window. No logic. |
+| `Cheese-Steak/MenuBarMenu.swift` | The short menu bar menu (status, pause, open window, quit). |
 | `Cheese-Steak.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. |
 
 Turning an applet on or off makes the YubiKey reboot itself. It disappears from USB for a second or two and comes back. `ykman` does the same thing. The reboot triggers one more check, which finds nothing left to do.
@@ -45,7 +48,7 @@ log stream --predicate 'subsystem == "com.alberthmatos.CheeseSteak"' --level inf
 log show --last 1h --predicate 'subsystem == "com.alberthmatos.CheeseSteak"' --info
 ```
 
-The menu also shows recent activity.
+The main window also shows recent activity.
 
 **Do by hand what the app does:**
 
@@ -76,9 +79,9 @@ Each line ends with the card serial (`...0006<serial>0000`) holding that key.
   gpgconf --kill scdaemon   # gpg-agent starts a fresh one on next use
   ```
 
-### Model and port shown in the menu
+### Model and port shown in the window
 
-Each plugged-in key shows its model, firmware and where it is plugged in, e.g. `YubiKey 5C Nano · fw 5.7.1 · In the Mac`.
+In the main window, each plugged-in key shows its model, firmware and where it is plugged in, e.g. `YubiKey 5C Nano · fw 5.7.1 · In the Mac`.
 
 - **Model shows just "YubiKey"**: the model comes from the Management applet, which the app only reads while that key's OpenPGP is off (see the gotcha above). It is remembered once learned, so it fills in after the app first switches that key, or after you pause automatic switching and toggle it by hand once.
 - **"Port unknown"**: the app matches readers to USB devices by firmware version, because both keys have the same USB name. Two keys with the same firmware, plugged in different places, can't be told apart.
@@ -88,7 +91,7 @@ Each plugged-in key shows its model, firmware and where it is plugged in, e.g. `
 
 - **"configuration lock code"**: the key was locked with `ykman config set-lock-code`. The app won't change a locked key.
 - **"would turn off every smart card app"**: a safety net. The app talks to keys through the smart card interface, so it refuses any change that would leave a key with no smart card apps, because the key would then be unreachable.
-- **Settings**: stored in the app's sandbox container. To reset, pick "Not set" in the menu.
+- **Settings**: stored in the app's sandbox container. To reset, pick "Not set" in the Settings window.
 
 ## Tests
 
