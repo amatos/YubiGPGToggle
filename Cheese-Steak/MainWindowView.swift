@@ -59,14 +59,14 @@ struct MainWindowView: View {
 
     private var keySelectionSection: some View {
         Section {
-            Picker("Primary key", selection: $switcher.deskKeySerial) {
+            Picker("Primary key", selection: $switcher.primaryKeySerial) {
                 serialOptions
             }
             Picker("Laptop key (in the Mac)", selection: $switcher.laptopKeySerial) {
                 serialOptions
             }
-            if let desk = switcher.deskKeySerial, desk == switcher.laptopKeySerial {
-                Text("The desk key and laptop key must be different keys.")
+            if let primary = switcher.primaryKeySerial, primary == switcher.laptopKeySerial {
+                Text("The primary key and laptop key must be different keys.")
                     .foregroundStyle(.red)
             }
         } header: {
@@ -166,11 +166,11 @@ struct MainWindowView: View {
         }
         switch switcher.location {
         case .atDesk:
-            return "Desk key is plugged in: desk key OpenPGP on, laptop key OpenPGP off."
+            return "Primary key is plugged in: primary key OpenPGP on, laptop key OpenPGP off."
         case .away:
-            return "Desk key is not plugged in: laptop key OpenPGP on."
+            return "Primary key is not plugged in: laptop key OpenPGP on."
         case .notConfigured:
-            return "Pick a desk key and a laptop key below."
+            return "Pick a primary key and a laptop key below."
         }
     }
 
@@ -190,7 +190,7 @@ struct MainWindowView: View {
     }
 
     private func role(of serial: UInt32) -> String {
-        if serial == switcher.deskKeySerial { return "· desk" }
+        if serial == switcher.primaryKeySerial { return "· primary" }
         if serial == switcher.laptopKeySerial { return "· laptop" }
         return ""
     }

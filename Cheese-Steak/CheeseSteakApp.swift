@@ -11,8 +11,8 @@
 //  background until you choose Quit from the menu bar.
 //
 //  What it does: keeps exactly one YubiKey's OpenPGP applet active.
-//    - At the desk (desk key plugged in): desk key ON, laptop key OFF.
-//    - Away (desk key not plugged in):    laptop key ON.
+//    - At the desk (primary key plugged in): primary key ON, laptop key OFF.
+//    - Away (primary key not plugged in): laptop key ON.
 //  See SwitchPolicy.swift for the exact rules and KeySwitcher.swift for how
 //  and when they are applied.
 //

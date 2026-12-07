@@ -29,11 +29,11 @@ nonisolated enum PlannedAction: Equatable, Sendable, CustomStringConvertible {
     }
 }
 
-/// Where the app thinks you are, based on the desk key.
+/// Where the app thinks you are, based on the primary key.
 nonisolated enum Location: Equatable, Sendable {
-    /// The desk (trigger) key is plugged in.
+    /// The primary (trigger) key is plugged in.
     case atDesk
-    /// The desk key is not plugged in.
+    /// The primary key is not plugged in.
     case away
     /// The user has not picked both keys yet (or picked the same key twice).
     case notConfigured
@@ -42,40 +42,40 @@ nonisolated enum Location: Equatable, Sendable {
 nonisolated enum SwitchPolicy {
 
     /// Works out where you are.
-    static func location(deskKeySerial: UInt32?, laptopKeySerial: UInt32?, connected: [ObservedKey]) -> Location {
-        guard let desk = deskKeySerial, let laptop = laptopKeySerial, desk != laptop else {
+    static func location(primaryKeySerial: UInt32?, laptopKeySerial: UInt32?, connected: [ObservedKey]) -> Location {
+        guard let primary = primaryKeySerial, let laptop = laptopKeySerial, primary != laptop else {
             return .notConfigured
         }
-        return connected.contains(where: { $0.serial == desk }) ? .atDesk : .away
+        return connected.contains(where: { $0.serial == primary }) ? .atDesk : .away
     }
 
     /// Decides what to change. Returns an empty list when everything is
     /// already as it should be, so calling this repeatedly is safe.
     ///
     /// The rules:
-    ///   - At desk (desk key plugged in):
-    ///       1. The desk key's OpenPGP must be ON.
+    ///   - At desk (primary key plugged in):
+    ///       1. The primary key's OpenPGP must be ON.
     ///       2. The laptop key's OpenPGP must be OFF (if the laptop key is plugged in).
-    ///   - Away (desk key not plugged in):
+    ///   - Away (primary key not plugged in):
     ///       3. The laptop key's OpenPGP must be ON (if the laptop key is plugged in).
     ///
-    /// The desk key is turned on BEFORE the laptop key is turned off, so there
+    /// The primary key is turned on BEFORE the laptop key is turned off, so there
     /// is never a moment where we've deliberately left you with no OpenPGP key.
-    static func plan(deskKeySerial: UInt32?, laptopKeySerial: UInt32?, connected: [ObservedKey]) -> [PlannedAction] {
-        let currentLocation = location(deskKeySerial: deskKeySerial, laptopKeySerial: laptopKeySerial, connected: connected)
-        guard currentLocation != .notConfigured, let deskSerial = deskKeySerial, let laptopSerial = laptopKeySerial else {
+    static func plan(primaryKeySerial: UInt32?, laptopKeySerial: UInt32?, connected: [ObservedKey]) -> [PlannedAction] {
+        let currentLocation = location(primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: connected)
+        guard currentLocation != .notConfigured, let primarySerial = primaryKeySerial, let laptopSerial = laptopKeySerial else {
             return []
         }
 
-        let deskKey = connected.first(where: { $0.serial == deskSerial })
+        let primaryKey = connected.first(where: { $0.serial == primarySerial })
         let laptopKey = connected.first(where: { $0.serial == laptopSerial })
         var actions: [PlannedAction] = []
 
         switch currentLocation {
         case .atDesk:
             // Rule 1
-            if let deskKey, !deskKey.isOpenPGPEnabled {
-                actions.append(.setOpenPGP(serial: deskSerial, enabled: true))
+            if let primaryKey, !primaryKey.isOpenPGPEnabled {
+                actions.append(.setOpenPGP(serial: primarySerial, enabled: true))
             }
             // Rule 2
             if let laptopKey, laptopKey.isOpenPGPEnabled {

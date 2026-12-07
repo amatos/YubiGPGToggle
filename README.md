@@ -2,8 +2,8 @@
 
 A macOS app (menu bar icon + main window, no Dock icon) that keeps exactly one YubiKey's OpenPGP applet active.
 
-- **At the desk** (the desk key on the dock is plugged in): the desk key's OpenPGP is **on**, and the laptop key's OpenPGP is **off**.
-- **Away** (the desk key is not plugged in): the laptop key's OpenPGP is **on**.
+- **At the desk** (the primary key on the dock is plugged in): the primary key's OpenPGP is **on**, and the laptop key's OpenPGP is **off**.
+- **Away** (the primary key is not plugged in): the laptop key's OpenPGP is **on**.
 
 Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses whichever key is active.
 
@@ -11,7 +11,7 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 
 1. Build and run the `Cheese-Steak` scheme in Xcode.
 2. Click the menu bar icon and choose **Settings…** (⌘,).
-3. In the window, pick the **Desk key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
+3. In the window, pick the **Primary key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
 4. Turn on **Launch at login** if you want it to start automatically.
 
 Closing the window does not quit the app; switching keeps running. Quit from the menu bar icon. The window never opens by itself (not at launch, not at login).

@@ -3,7 +3,7 @@
 //  Cheese-Steak
 //
 //  The "brain" of the app. It:
-//    - remembers your choices (which key is the desk key, which is the laptop key,
+//    - remembers your choices (which key is the primary key, which is the laptop key,
 //      whether automatic switching is on),
 //    - notices when YubiKeys are plugged in or unplugged, and when the Mac wakes,
 //    - asks SwitchPolicy what should change, and
@@ -64,7 +64,7 @@ final class KeySwitcher {
     ///     defaults read com.alberthmatos.CheeseSteak
     ///     defaults delete com.alberthmatos.CheeseSteak
     private enum DefaultsKey {
-        static let deskKeySerial = "deskKeySerial"
+        static let primaryKeySerial = "primaryKeySerial"
         static let laptopKeySerial = "laptopKeySerial"
         static let automaticSwitching = "automaticSwitchingEnabled"
         static let knownSerials = "knownSerials"
@@ -73,11 +73,11 @@ final class KeySwitcher {
 
     /// The key that tells us "you are at your desk" (the one on the dock).
     /// While it is plugged in, its OpenPGP is kept ON.
-    var deskKeySerial: UInt32? {
+    var primaryKeySerial: UInt32? {
         didSet {
-            saveSerial(deskKeySerial, forKey: DefaultsKey.deskKeySerial)
-            log("Desk key set to \(deskKeySerial.map(String.init) ?? "none")")
-            scheduleCheck(reason: "desk key setting changed")
+            saveSerial(primaryKeySerial, forKey: DefaultsKey.primaryKeySerial)
+            log("Primary key set to \(primaryKeySerial.map(String.init) ?? "none")")
+            scheduleCheck(reason: "primary key setting changed")
         }
     }
 
@@ -153,7 +153,7 @@ final class KeySwitcher {
     ///   preview never touches real hardware.
     init(startMonitoring: Bool = true) {
         // Load saved settings. (didSet does not run during init, which is what we want.)
-        deskKeySerial = Self.loadSerial(forKey: DefaultsKey.deskKeySerial, from: .standard)
+        primaryKeySerial = Self.loadSerial(forKey: DefaultsKey.primaryKeySerial, from: .standard)
         laptopKeySerial = Self.loadSerial(forKey: DefaultsKey.laptopKeySerial, from: .standard)
         // Automatic switching defaults to ON the first time the app runs.
         isAutomaticSwitchingEnabled = UserDefaults.standard.object(forKey: DefaultsKey.automaticSwitching) as? Bool ?? true
@@ -259,7 +259,7 @@ final class KeySwitcher {
 
         let observed = keys.map { ObservedKey(serial: $0.serial, isOpenPGPEnabled: $0.isOpenPGPEnabled) }
         let newLocation = SwitchPolicy.location(
-            deskKeySerial: deskKeySerial, laptopKeySerial: laptopKeySerial, connected: observed
+            primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed
         )
         if newLocation != location {
             log("Location: \(Self.describe(newLocation)) (\(reason))")
@@ -270,7 +270,7 @@ final class KeySwitcher {
 
         // Decide and act.
         let actions = SwitchPolicy.plan(
-            deskKeySerial: deskKeySerial, laptopKeySerial: laptopKeySerial, connected: observed
+            primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed
         )
         for action in actions {
             await perform(action)

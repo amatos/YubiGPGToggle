@@ -14,7 +14,7 @@ import Foundation
 
 enum AboutText {
     static let purpose = """
-        Keeps exactly one YubiKey's OpenPGP applet active. At the desk, the desk \
+        Keeps exactly one YubiKey's OpenPGP applet active. At the desk, the primary \
         key's OpenPGP is on and the laptop key's is off. Away from the desk, the \
         laptop key's OpenPGP is on. Both keys hold the same subkeys, so gpg works \
         either way.
