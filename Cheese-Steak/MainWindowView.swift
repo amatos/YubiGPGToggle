@@ -59,7 +59,7 @@ struct MainWindowView: View {
 
     private var keySelectionSection: some View {
         Section {
-            Picker("Desk key (on the dock)", selection: $switcher.deskKeySerial) {
+            Picker("Primary key", selection: $switcher.deskKeySerial) {
                 serialOptions
             }
             Picker("Laptop key (in the Mac)", selection: $switcher.laptopKeySerial) {
@@ -92,6 +92,13 @@ struct MainWindowView: View {
             if switcher.connectedKeys.isEmpty {
                 Text("None found").foregroundStyle(.secondary)
             }
+            if switcher.connectedKeys.count > 2 {
+                Label(
+                    "\(switcher.connectedKeys.count) YubiKeys are plugged in. Only the primary and laptop keys are switched automatically; the others are left as they are.",
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .foregroundStyle(.orange)
+            }
             ForEach(switcher.connectedKeys) { key in
                 HStack {
                     VStack(alignment: .leading) {
@@ -116,7 +123,11 @@ struct MainWindowView: View {
                 }
             }
         } header: {
-            Text("Plugged-in YubiKeys")
+            if switcher.connectedKeys.isEmpty {
+                Text("Plugged-in YubiKeys")
+            } else {
+                Text("Plugged-in YubiKeys (\(switcher.connectedKeys.count))")
+            }
         } footer: {
             if switcher.isAutomaticSwitchingEnabled {
                 Text("Pause automatic switching to turn keys on or off by hand.")
