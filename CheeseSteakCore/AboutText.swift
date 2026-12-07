@@ -5,9 +5,12 @@
 //  The text shown in the About window (AboutView.swift): what the app is for,
 //  the copyright line, and the license.
 //
+//  The license is not copied here: it is read at run time from the LICENSE
+//  file at the repository root, which the app bundles as a resource through
+//  the Cheese-Steak/LICENSE symlink.
+//
 //  This file is shared between the app and the unit tests (see the
-//  CheeseSteakCore folder). The license text must match the LICENSE file at
-//  the repository root; AboutTextTests checks that.
+//  CheeseSteakCore folder).
 //
 
 import Foundation
@@ -20,29 +23,22 @@ enum AboutText {
         either way.
         """
 
+    /// The About window is sized to show this many characters per license line,
+    /// so the license is never re-wrapped. Every line of LICENSE must fit.
+    static let licenseColumns = 80
+
     static let copyright = "Copyright © 2026 Alberth Matos. Released under the MIT License."
 
-    static let license = """
-        MIT License
+    /// The license text, read from the LICENSE resource in `bundle`.
+    static func license(in bundle: Bundle = .main) -> String {
+        guard let url = bundle.url(forResource: "LICENSE", withExtension: nil),
+              let text = try? String(contentsOf: url, encoding: .utf8)
+        else {
+            return missingLicense
+        }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
-        Copyright (c) 2026 Alberth Matos
-
-        Permission is hereby granted, free of charge, to any person obtaining a copy
-        of this software and associated documentation files (the "Software"), to deal
-        in the Software without restriction, including without limitation the rights
-        to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-        copies of the Software, and to permit persons to whom the Software is
-        furnished to do so, subject to the following conditions:
-
-        The above copyright notice and this permission notice shall be included in all
-        copies or substantial portions of the Software.
-
-        THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-        IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-        FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-        AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-        LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-        OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-        SOFTWARE.
-        """
+    /// Shown in place of the license if the LICENSE resource is missing.
+    static let missingLicense = "The license file is missing from this copy of the app. Cheese Steak is released under the MIT License."
 }

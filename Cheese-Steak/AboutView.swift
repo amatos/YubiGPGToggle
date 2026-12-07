@@ -17,10 +17,34 @@ struct AboutView: View {
     private let name = infoValue("CFBundleDisplayName")
     private let version = infoValue("CFBundleShortVersionString")
     private let build = infoValue("CFBundleVersion")
+    private let license = AboutText.license()
+
+    /// The app icon, loaded from the bundle's AppIcon resource (built from the
+    /// AppIcon asset set). `NSApplication.applicationIconImage` returns the
+    /// generic placeholder for this menu bar (LSUIElement) app, so it is only
+    /// the fallback.
+    private let icon: NSImage = Bundle.main.image(forResource: "AppIcon")
+        ?? NSApplication.shared.applicationIconImage
+        ?? NSImage()
+
+    /// Font size of the license text: the system caption size.
+    private static let licenseFontSize = NSFont.preferredFont(forTextStyle: .caption1).pointSize
+
+    /// Width of `AboutText.licenseColumns` characters of the license font, so the
+    /// license keeps its own line breaks instead of being re-wrapped.
+    private static let licenseTextWidth: CGFloat = {
+        let font = NSFont.monospacedSystemFont(ofSize: licenseFontSize, weight: .regular)
+        let line = String(repeating: "0", count: AboutText.licenseColumns)
+        return ceil(line.size(withAttributes: [.font: font]).width)
+    }()
+
+    /// Width of the license box: the text, its 4 pt padding on each side, and
+    /// room for a scroll bar.
+    private static let licenseBoxWidth = licenseTextWidth + 8 + 16
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(nsImage: NSApplication.shared.applicationIconImage)
+            Image(nsImage: icon)
                 .resizable()
                 .frame(width: 64, height: 64)
 
@@ -34,16 +58,17 @@ struct AboutView: View {
             Text(AboutText.purpose)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(width: Self.licenseBoxWidth)
 
             GroupBox("License") {
                 ScrollView {
-                    Text(AboutText.license)
-                        .font(.system(.caption, design: .monospaced))
+                    Text(license)
+                        .font(.system(size: Self.licenseFontSize, design: .monospaced))
                         .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(width: Self.licenseTextWidth, alignment: .leading)
                         .padding(4)
                 }
-                .frame(height: 180)
+                .frame(width: Self.licenseBoxWidth, height: 180)
             }
 
             Text(AboutText.copyright)
@@ -51,8 +76,8 @@ struct AboutView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
+        // The window is as wide as the license box plus this padding.
         .padding(20)
-        .frame(width: 520)
     }
 }
 
