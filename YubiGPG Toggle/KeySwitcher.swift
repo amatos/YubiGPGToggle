@@ -124,9 +124,9 @@ final class KeySwitcher {
     var menuBarSymbolName: String {
         if !isAutomaticSwitchingEnabled { return "pause.circle" }
         switch location {
-        case .atDesk: return "desktopcomputer"
-        case .away: return "laptopcomputer"
-        case .notConfigured: return "key"
+        case .atDesk: return "key"
+        case .away: return "key.horizontal"
+        case .notConfigured: return "questionmark.key.filled"
         }
     }
 
