@@ -1,6 +1,6 @@
 //
 //  SwitchPolicyTests.swift
-//  CheeseSteakTests
+//  YubiGPGToggleTests
 //
 //  One test per real-world situation. If you change a rule in
 //  SwitchPolicy.swift, the matching test here should change too.

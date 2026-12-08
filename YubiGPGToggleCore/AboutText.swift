@@ -1,16 +1,16 @@
 //
 //  AboutText.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  The text shown in the About window (AboutView.swift): what the app is for,
 //  the copyright line, and the license.
 //
 //  The license is not copied here: it is read at run time from the LICENSE
 //  file at the repository root, which the app bundles as a resource through
-//  the Cheese-Steak/LICENSE symlink.
+//  the YubiGPG Toggle/LICENSE symlink.
 //
 //  This file is shared between the app and the unit tests (see the
-//  CheeseSteakCore folder).
+//  YubiGPGToggleCore folder).
 //
 
 import Foundation
@@ -40,5 +40,5 @@ enum AboutText {
     }
 
     /// Shown in place of the license if the LICENSE resource is missing.
-    static let missingLicense = "The license file is missing from this copy of the app. Cheese Steak is released under the MIT License."
+    static let missingLicense = "The license file is missing from this copy of the app. YubiGPG Toggle is released under the MIT License."
 }

@@ -1,6 +1,6 @@
 //
 //  YubiKeyCardReader.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  The only file that talks to YubiKey hardware.
 //
@@ -11,7 +11,7 @@
 //    3. write a new config to turn OpenPGP on or off.
 //
 //  This works inside the App Sandbox because the app has the
-//  `com.apple.security.smartcard` entitlement (see Cheese-Steak.entitlements).
+//  `com.apple.security.smartcard` entitlement (see YubiGPG Toggle.entitlements).
 //
 //  IMPORTANT, gpg compatibility: see the comment at the top of
 //  OpenPGPProtocol.swift. In short, never select the Management applet on a

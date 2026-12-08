@@ -1,6 +1,6 @@
 //
 //  OpenPGPProtocol.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  Just enough of the OpenPGP card protocol to learn a YubiKey's serial
 //  number WITHOUT disturbing gpg.

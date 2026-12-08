@@ -1,10 +1,10 @@
 //
 //  AboutView.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
-//  The About window, opened from "About Cheese Steak" in the menu bar menu.
+//  The About window, opened from "About YubiGPG Toggle" in the menu bar menu.
 //  Shows the app icon, name and version, what the app is for, the copyright
-//  line and the license. The text lives in CheeseSteakCore/AboutText.swift.
+//  line and the license. The text lives in YubiGPGToggleCore/AboutText.swift.
 //
 
 import SwiftUI

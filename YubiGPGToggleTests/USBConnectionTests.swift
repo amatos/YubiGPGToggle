@@ -1,6 +1,6 @@
 //
 //  USBConnectionTests.swift
-//  CheeseSteakTests
+//  YubiGPGToggleTests
 //
 
 import Foundation

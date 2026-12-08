@@ -1,4 +1,4 @@
-# Cheese Steak
+# YubiGPG Toggle
 
 A macOS app (menu bar icon + main window, no Dock icon) that keeps exactly one YubiKey's OpenPGP applet active.
 
@@ -9,7 +9,7 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 
 ## Setup
 
-1. Build and run the `Cheese-Steak` scheme in Xcode.
+1. Build and run the `YubiGPG Toggle` scheme in Xcode.
 2. Click the menu bar icon and choose **Settings…** (⌘,).
 3. In the window, pick the **Primary key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
 4. Turn on **Launch at login** if you want it to start automatically.
@@ -22,30 +22,30 @@ Menu bar icon: desktop computer = at desk, laptop = away, key = not set up, paus
 
 | File | What it does |
 |---|---|
-| `CheeseSteakCore/SwitchPolicy.swift` | **The rules.** Start here for "why did it do that?" Pure logic, unit tested. |
-| `Cheese-Steak/KeySwitcher.swift` | Watches for keys coming and going and for wake from sleep, waits 3 s for things to settle, then applies the rules. |
-| `Cheese-Steak/YubiKeyCardReader.swift` | The only code that talks to hardware (Apple's CryptoTokenKit). |
-| `CheeseSteakCore/ManagementProtocol.swift` | Bytes for the YubiKey Management applet, the same protocol `ykman config usb` uses. |
-| `CheeseSteakCore/OpenPGPProtocol.swift` | Reads a key's serial without upsetting gpg (see below). |
-| `Cheese-Steak/USBDeviceScanner.swift` | Reads the USB device tree (like `ioreg -p IOUSB`) to see whether each key is in the Mac or on a hub/dock. |
-| `CheeseSteakCore/USBConnection.swift` | Matches smart card readers to USB devices by firmware version. |
-| `CheeseSteakCore/YubiKeyDeviceInfo.swift` | Turns form factor + firmware into a model name like "YubiKey 5C Nano". |
-| `Cheese-Steak/MainWindowView.swift` | The main window. No logic. |
-| `Cheese-Steak/MenuBarMenu.swift` | The short menu bar menu (status, pause, open window, quit). |
-| `Cheese-Steak.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. |
+| `YubiGPGToggleCore/SwitchPolicy.swift` | **The rules.** Start here for "why did it do that?" Pure logic, unit tested. |
+| `YubiGPG Toggle/KeySwitcher.swift` | Watches for keys coming and going and for wake from sleep, waits 3 s for things to settle, then applies the rules. |
+| `YubiGPG Toggle/YubiKeyCardReader.swift` | The only code that talks to hardware (Apple's CryptoTokenKit). |
+| `YubiGPGToggleCore/ManagementProtocol.swift` | Bytes for the YubiKey Management applet, the same protocol `ykman config usb` uses. |
+| `YubiGPGToggleCore/OpenPGPProtocol.swift` | Reads a key's serial without upsetting gpg (see below). |
+| `YubiGPG Toggle/USBDeviceScanner.swift` | Reads the USB device tree (like `ioreg -p IOUSB`) to see whether each key is in the Mac or on a hub/dock. |
+| `YubiGPGToggleCore/USBConnection.swift` | Matches smart card readers to USB devices by firmware version. |
+| `YubiGPGToggleCore/YubiKeyDeviceInfo.swift` | Turns form factor + firmware into a model name like "YubiKey 5C Nano". |
+| `YubiGPG Toggle/MainWindowView.swift` | The main window. No logic. |
+| `YubiGPG Toggle/MenuBarMenu.swift` | The short menu bar menu (status, pause, open window, quit). |
+| `YubiGPG Toggle.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. |
 
 Turning an applet on or off makes the YubiKey reboot itself. It disappears from USB for a second or two and comes back. `ykman` does the same thing. The reboot triggers one more check, which finds nothing left to do.
 
-`CheeseSteakCore/` is compiled into both the app and the tests. The tests never touch hardware.
+`YubiGPGToggleCore/` is compiled into both the app and the tests. The tests never touch hardware.
 
 ## 3am troubleshooting
 
 **See what the app is doing:**
 
 ```sh
-log stream --predicate 'subsystem == "com.alberthmatos.CheeseSteak"' --level info
+log stream --predicate 'subsystem == "cc.matos.YubiGPGToggle"' --level info
 # or the last hour:
-log show --last 1h --predicate 'subsystem == "com.alberthmatos.CheeseSteak"' --info
+log show --last 1h --predicate 'subsystem == "cc.matos.YubiGPGToggle"' --info
 ```
 
 The main window also shows recent activity.
@@ -96,7 +96,7 @@ In the main window, each plugged-in key shows its model, firmware and where it i
 ## Tests
 
 ```sh
-xcodebuild test -scheme CheeseSteakTests -destination 'platform=macOS'
+xcodebuild test -scheme YubiGPGToggleTests -destination 'platform=macOS'
 ```
 
 The test data is real bytes captured from the two YubiKeys this app was built against.

@@ -1,6 +1,6 @@
 //
 //  OpenPGPProtocolTests.swift
-//  CheeseSteakTests
+//  YubiGPGToggleTests
 //
 
 import Foundation

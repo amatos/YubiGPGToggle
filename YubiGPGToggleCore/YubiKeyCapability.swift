@@ -1,12 +1,12 @@
 //
 //  YubiKeyCapability.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  The YubiKey "applications" (OTP, FIDO, OpenPGP, PIV, ...) as the bit flags
 //  the YubiKey itself uses in its management configuration.
 //
 //  This file is shared between the app and the unit tests (see the
-//  CheeseSteakCore folder), so it must not touch any hardware.
+//  YubiGPGToggleCore folder), so it must not touch any hardware.
 //
 
 import Foundation

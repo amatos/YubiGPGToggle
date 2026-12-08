@@ -1,6 +1,6 @@
 //
 //  KeySwitcher.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  The "brain" of the app. It:
 //    - remembers your choices (which key is the primary key, which is the laptop key,
@@ -21,7 +21,7 @@
 //
 //  Logs: everything this class logs also goes to the macOS unified log.
 //  To watch it live in Terminal:
-//      log stream --predicate 'subsystem == "com.alberthmatos.CheeseSteak"' --level info
+//      log stream --predicate 'subsystem == "cc.matos.YubiGPGToggle"' --level info
 //
 
 import AppKit
@@ -56,13 +56,13 @@ final class KeySwitcher {
     // MARK: - Settings (saved in UserDefaults)
 
     /// The keys under which settings are saved. Because the app is sandboxed,
-    /// they live in ~/Library/Containers/com.alberthmatos.CheeseSteak/.
+    /// they live in ~/Library/Containers/cc.matos.YubiGPGToggle/.
     /// You can inspect or reset them with the commands below, but macOS may
     /// refuse unless your terminal app has been allowed to access other
     /// apps' data (System Settings > Privacy & Security). Easiest reset:
     /// pick "Not set" in the menu.
-    ///     defaults read com.alberthmatos.CheeseSteak
-    ///     defaults delete com.alberthmatos.CheeseSteak
+    ///     defaults read cc.matos.YubiGPGToggle
+    ///     defaults delete cc.matos.YubiGPGToggle
     private enum DefaultsKey {
         static let primaryKeySerial = "primaryKeySerial"
         static let laptopKeySerial = "laptopKeySerial"
@@ -134,7 +134,7 @@ final class KeySwitcher {
 
     private let reader = YubiKeyCardReader()
     private let defaults = UserDefaults.standard
-    private let logger = Logger(subsystem: "com.alberthmatos.CheeseSteak", category: "KeySwitcher")
+    private let logger = Logger(subsystem: "cc.matos.YubiGPGToggle", category: "KeySwitcher")
 
     /// The check that is waiting for things to settle (see `scheduleCheck`).
     private var pendingCheck: Task<Void, Never>?
@@ -167,7 +167,7 @@ final class KeySwitcher {
 
     /// Starts watching for YubiKeys coming and going, and for the Mac waking up.
     private func startMonitoring() {
-        log("Cheese Steak started")
+        log("YubiGPG Toggle started")
 
         // 1. Smart card readers appearing/disappearing. Each YubiKey is a reader,
         //    so this fires whenever one is plugged in, unplugged, or reboots.

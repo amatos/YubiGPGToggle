@@ -1,6 +1,6 @@
 //
 //  USBDeviceScanner.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  Lists the YubiKeys in the Mac's USB device tree, and for each one whether
 //  it is plugged straight into the Mac or through a hub/dock.

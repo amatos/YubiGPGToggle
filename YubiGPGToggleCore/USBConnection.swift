@@ -1,6 +1,6 @@
 //
 //  USBConnection.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  Where a YubiKey is plugged in: straight into the Mac, or through a hub/dock.
 //

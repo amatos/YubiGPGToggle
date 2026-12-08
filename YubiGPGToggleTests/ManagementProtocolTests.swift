@@ -1,6 +1,6 @@
 //
 //  ManagementProtocolTests.swift
-//  CheeseSteakTests
+//  YubiGPGToggleTests
 //
 //  The sample responses below were captured from real YubiKeys
 //  (READ CONFIG, page 0) while building this app.

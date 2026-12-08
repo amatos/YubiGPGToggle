@@ -1,6 +1,6 @@
 //
 //  YubiKeyDeviceInfoTests.swift
-//  CheeseSteakTests
+//  YubiGPGToggleTests
 //
 
 import Foundation

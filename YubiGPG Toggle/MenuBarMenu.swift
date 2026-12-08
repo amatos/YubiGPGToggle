@@ -1,6 +1,6 @@
 //
 //  MenuBarMenu.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  The short menu that drops down from the menu bar icon. Everything else
 //  lives in the main window (MainWindowView.swift).
@@ -11,7 +11,7 @@ import SwiftUI
 struct MenuBarMenu: View {
     @Bindable var switcher: KeySwitcher
 
-    /// SwiftUI's way to open a window declared in CheeseSteakApp.
+    /// SwiftUI's way to open a window declared in YubiGPGToggleApp.
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -31,12 +31,12 @@ struct MenuBarMenu: View {
 
         Divider()
 
-        Button("About Cheese Steak") {
-            openWindow(id: CheeseSteakApp.aboutWindowID)
+        Button("About YubiGPG Toggle") {
+            openWindow(id: YubiGPGToggleApp.aboutWindowID)
             NSApplication.shared.activate()
         }
         Button("Settings…") {
-            openWindow(id: CheeseSteakApp.mainWindowID)
+            openWindow(id: YubiGPGToggleApp.mainWindowID)
             // The app has no Dock icon (LSUIElement), so macOS will not bring
             // the window to the front on its own. Do it explicitly.
             NSApplication.shared.activate()
@@ -46,7 +46,7 @@ struct MenuBarMenu: View {
 
         Divider()
 
-        Button("Quit Cheese Steak") {
+        Button("Quit YubiGPG Toggle") {
             NSApplication.shared.terminate(nil)
         }
         .keyboardShortcut("q")

@@ -1,8 +1,8 @@
 //
 //  MainWindowView.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
-//  The contents of the main "Cheese Steak" window (opened from the menu bar
+//  The contents of the main "YubiGPG Toggle" window (opened from the menu bar
 //  icon > "Settings…"). It only displays state from KeySwitcher and
 //  forwards your clicks to it; no logic lives here.
 //

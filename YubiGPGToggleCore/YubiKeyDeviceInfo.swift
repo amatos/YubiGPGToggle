@@ -1,6 +1,6 @@
 //
 //  YubiKeyDeviceInfo.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  What kind of YubiKey a key is (e.g. "YubiKey 5C Nano"), worked out from
 //  the form factor and firmware version the key reports about itself.

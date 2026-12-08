@@ -1,8 +1,8 @@
 //
-//  CheeseSteakApp.swift
-//  Cheese-Steak
+//  YubiGPGToggleApp.swift
+//  YubiGPG Toggle
 //
-//  App entry point. Cheese Steak has:
+//  App entry point. YubiGPG Toggle has:
 //    - a menu bar icon with a short menu (MenuBarMenu.swift), and
 //    - a main window with everything else (MainWindowView.swift), opened from
 //      that menu with "Settings…".
@@ -20,7 +20,7 @@
 import SwiftUI
 
 @main
-struct CheeseSteakApp: App {
+struct YubiGPGToggleApp: App {
     /// Identifier used to open the main window from the menu.
     static let mainWindowID = "main"
     /// Identifier used to open the About window from the menu.
@@ -33,14 +33,14 @@ struct CheeseSteakApp: App {
     var body: some Scene {
         // The main window. `Window` (not `WindowGroup`) means there is only
         // ever one of it; opening it again just brings it forward.
-        Window("Cheese Steak", id: Self.mainWindowID) {
+        Window("YubiGPG Toggle", id: Self.mainWindowID) {
             MainWindowView(switcher: switcher)
         }
         // Do not open the window when the app launches (including at login).
         .defaultLaunchBehavior(.suppressed)
 
         // The About window: purpose, copyright and license (AboutView.swift).
-        Window("About Cheese Steak", id: Self.aboutWindowID) {
+        Window("About YubiGPG Toggle", id: Self.aboutWindowID) {
             AboutView()
         }
         .defaultLaunchBehavior(.suppressed)

@@ -1,6 +1,6 @@
 //
 //  AboutTextTests.swift
-//  CheeseSteakTests
+//  YubiGPGToggleTests
 //
 
 import Foundation
@@ -44,7 +44,7 @@ struct AboutTextTests {
     @Test func appBundlesTheRepositoryLicense() throws {
         let link = Self.licenseURL
             .deletingLastPathComponent()
-            .appendingPathComponent("Cheese-Steak/LICENSE")
+            .appendingPathComponent("YubiGPG Toggle/LICENSE")
         let destination = try FileManager.default.destinationOfSymbolicLink(atPath: link.path)
         #expect(destination == "../LICENSE")
     }

@@ -1,6 +1,6 @@
 //
 //  ManagementProtocol.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  The bytes we send to, and read back from, the YubiKey "Management"
 //  application. This is the same protocol `ykman config usb ...` uses.

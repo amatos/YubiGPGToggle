@@ -1,6 +1,6 @@
 //
 //  SwitchPolicy.swift
-//  Cheese-Steak
+//  YubiGPG Toggle
 //
 //  THE RULES. If you want to know "why did the app do that?", start here.
 //
