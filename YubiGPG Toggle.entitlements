@@ -9,5 +9,11 @@
 	     Without this, TKSmartCardSlotManager.default is nil and nothing works. -->
 	<key>com.apple.security.smartcard</key>
 	<true/>
+	<!-- Lets the sandboxed app talk to Sparkle's installer while it installs an update. -->
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spki</string>
+	</array>
 </dict>
 </plist>

@@ -25,10 +25,15 @@ struct YubiGPGToggleApp: App {
     static let mainWindowID = "main"
     /// Identifier used to open the About window from the menu.
     static let aboutWindowID = "about"
+    /// Identifier used to open the Privacy Policy window from the menu.
+    static let privacyWindowID = "privacy"
 
     /// Created once when the app launches. Creating it starts monitoring
     /// immediately, even before you open the menu or the window.
     @State private var switcher = KeySwitcher()
+
+    /// Finds and installs app updates.
+    @State private var updater = AppUpdater()
 
     var body: some Scene {
         // The main window. `Window` (not `WindowGroup`) means there is only
@@ -47,8 +52,16 @@ struct YubiGPGToggleApp: App {
         .restorationBehavior(.disabled)
         .windowResizability(.contentSize)
 
+        // The Privacy Policy window (PrivacyPolicyView.swift).
+        Window("Privacy Policy", id: Self.privacyWindowID) {
+            PrivacyPolicyView()
+        }
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .windowResizability(.contentSize)
+
         MenuBarExtra {
-            MenuBarMenu(switcher: switcher)
+            MenuBarMenu(switcher: switcher, updater: updater)
         } label: {
             Image(systemName: switcher.menuBarSymbolName)
         }

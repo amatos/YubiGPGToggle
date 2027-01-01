@@ -65,6 +65,41 @@ struct AboutTextTests {
         }
     }
 
+    @Test func sparkleLicenseIsReadFromTheBundledFile() throws {
+        let appFolder = Self.licenseURL.deletingLastPathComponent().appendingPathComponent("YubiGPG Toggle")
+        let bundle = try #require(Bundle(url: appFolder))
+        let text = AboutText.sparkleLicense(in: bundle)
+        #expect(text.hasPrefix("Copyright (c) 2006-2013 Andy Matuschak."))
+        #expect(text.contains("EXTERNAL LICENSES"))
+    }
+
+    @Test func missingSparkleLicenseFallsBackToNotice() throws {
+        let bundle = try makeBundle(withLicense: true)
+        #expect(AboutText.sparkleLicense(in: bundle) == AboutText.missingSparkleLicense)
+    }
+
+    @Test func privacyPolicyIsReadFromTheBundledFile() throws {
+        let root = Self.licenseURL.deletingLastPathComponent()
+        let bundle = try #require(Bundle(url: root.appendingPathComponent("YubiGPG Toggle")))
+        let file = try String(contentsOf: root.appendingPathComponent("PRIVACY.md"), encoding: .utf8)
+        #expect(AboutText.privacyPolicy(in: bundle) == file.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    @Test func missingPrivacyPolicyFallsBackToNotice() throws {
+        let bundle = try makeBundle(withLicense: true)
+        #expect(AboutText.privacyPolicy(in: bundle) == AboutText.missingPrivacyPolicy)
+    }
+
+    /// PrivacyPolicyView shows only headings, "- " lists and one-line paragraphs, and needs unique lines.
+    @Test func privacyPolicyUsesOnlyMarkdownTheWindowCanShow() throws {
+        let file = Self.licenseURL.deletingLastPathComponent().appendingPathComponent("PRIVACY.md")
+        let blocks = try String(contentsOf: file, encoding: .utf8).components(separatedBy: .newlines).filter { !$0.isEmpty }
+        for line in blocks {
+            #expect(line.wholeMatch(of: /(#{1,2} |- |\*\*|[A-Za-z]).*/) != nil, "Not supported: \(line)")
+        }
+        #expect(Set(blocks).count == blocks.count)
+    }
+
     @Test func purposeIsNotEmpty() {
         #expect(!AboutText.purpose.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
