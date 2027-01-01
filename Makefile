@@ -1,11 +1,16 @@
 ARCHIVE := build/YubiGPG-Toggle.xcarchive
 EXPORT_DIR := build/export
 RELEASE_APP := $(EXPORT_DIR)/YubiGPG Toggle.app
-RELEASE_ZIP := build/YubiGPG-Toggle.zip
+# Holds only the files to attach to the GitHub release: the zip and the appcast.
+RELEASE_DIR := build/release
+RELEASE_ZIP := $(RELEASE_DIR)/YubiGPG-Toggle.zip
+REPO_URL := https://github.com/amatos/YubiGPGToggle
+PACKAGES_DIR := build/SourcePackages
+GENERATE_APPCAST := $(PACKAGES_DIR)/artifacts/sparkle/Sparkle/bin/generate_appcast
 # The keychain item that `xcrun notarytool store-credentials` created.
 NOTARY_PROFILE := YubiGPGToggle
 
-.PHONY: build test clean install package release
+.PHONY: build test clean install package release appcast
 
 # Build number: commits in the history of HEAD (0 outside a git checkout).
 # Commit: short hash, plus "-dirty" when there are uncommitted changes or new files,
@@ -34,8 +39,9 @@ install:
 
 # Signed with a Developer ID, but not notarized yet.
 package:
-	rm -rf $(ARCHIVE) $(EXPORT_DIR) $(RELEASE_ZIP)
-	xcodebuild archive -scheme "YubiGPG Toggle" -configuration Release -destination "generic/platform=macOS" -archivePath $(ARCHIVE) $(VERSION_SETTINGS)
+	rm -rf $(ARCHIVE) $(EXPORT_DIR) $(RELEASE_DIR)
+	mkdir -p $(RELEASE_DIR)
+	xcodebuild archive -scheme "YubiGPG Toggle" -configuration Release -destination "generic/platform=macOS" -archivePath $(ARCHIVE) -clonedSourcePackagesDirPath $(PACKAGES_DIR) $(VERSION_SETTINGS)
 	xcodebuild -exportArchive -archivePath $(ARCHIVE) -exportPath $(EXPORT_DIR) -exportOptionsPlist ExportOptions.plist
 	ditto -c -k --keepParent "$(RELEASE_APP)" $(RELEASE_ZIP)
 
@@ -45,3 +51,10 @@ release: package
 	xcrun stapler staple "$(RELEASE_APP)"
 	spctl --assess --type execute --verbose "$(RELEASE_APP)"
 	ditto -c -k --keepParent "$(RELEASE_APP)" $(RELEASE_ZIP)
+	$(MAKE) appcast
+
+# Signs the zip with the Sparkle key in the login keychain.
+# The download link only works if the release tag is v<MARKETING_VERSION>.
+appcast:
+	$(GENERATE_APPCAST) --link $(REPO_URL) --download-url-prefix "$(REPO_URL)/releases/download/v$$(plutil -extract CFBundleShortVersionString raw "$(RELEASE_APP)/Contents/Info.plist")/" $(RELEASE_DIR)
+	grep -q 'sparkle:edSignature=' $(RELEASE_DIR)/appcast.xml

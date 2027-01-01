@@ -9,7 +9,7 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 
 ## Setup
 
-1. Run `make install`. It builds the app, puts it in `/Applications` and opens it. To update later, run it again: it quits the running copy and replaces it. (To work on the app, build and run the `YubiGPG Toggle` scheme in Xcode instead.)
+1. Run `make install`. It builds the app, puts it in `/Applications` and opens it. To rebuild later, run it again: it quits the running copy and replaces it. (To work on the app, build and run the `YubiGPG Toggle` scheme in Xcode instead.)
 2. Click the menu bar icon and choose **Settings…** (⌘,).
 3. In the window, pick the **Primary key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
 4. Turn on **Launch at login** if you want it to start automatically.
@@ -34,8 +34,11 @@ Menu bar icon: upright key = at desk, sideways key = away, key with a question m
 | `YubiGPGToggleCore/USBConnection.swift` | Matches smart card readers to USB devices by firmware version. |
 | `YubiGPGToggleCore/YubiKeyDeviceInfo.swift` | Turns form factor + firmware into a model name like "YubiKey 5C Nano". |
 | `YubiGPG Toggle/MainWindowView.swift` | The main window. No logic. |
-| `YubiGPG Toggle/MenuBarMenu.swift` | The short menu bar menu (status, pause, open window, quit). |
-| `YubiGPG Toggle.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. |
+| `YubiGPG Toggle/MenuBarMenu.swift` | The short menu bar menu (status, pause, privacy policy, check for updates, open window, quit). |
+| `YubiGPG Toggle/PrivacyPolicyView.swift` | The Privacy Policy window. Shows `PRIVACY.md`. |
+| `YubiGPG Toggle.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. Also lets it talk to Sparkle's installer. |
+| `YubiGPG Toggle/AppUpdater.swift` | Starts Sparkle, and tells the menu when an update is waiting. |
+| `Info.plist` | The git commit shown in the About window, and settings for [Sparkle](https://sparkle-project.org), the framework that updates the app. |
 
 Turning an applet on or off makes the YubiKey reboot itself. It disappears from USB for a second or two and comes back. `ykman` does the same thing. The reboot triggers one more check, which finds nothing left to do. After a change by hand, the **Turn on** and **Turn off** buttons stay greyed out for 3 seconds, so you can't click while the key is gone.
 
@@ -99,9 +102,15 @@ In the main window, each plugged-in key shows its model, firmware and where it i
 - **"the unreadable YubiKey could be the primary key"**: a plugged-in key can't be read and the primary key wasn't found, so the app can't tell whether you are away, and changes nothing. If that key is not your primary key, unplug it. A key whose OpenPGP is off and that reports no serial number doesn't block switching, because it can't be picked as the primary key.
 - **Settings**: stored in the app's sandbox container. Picking "Not set" in the Settings window clears only that key choice; the app still remembers the serial number and model of every key it has seen. To erase everything, quit the app and remove `~/Library/Containers/cc.matos.YubiGPGToggle`.
 
+## Updates
+
+Choose **Check for Updates…** in the menu. The second time you open the app, it asks whether to check automatically, about once a day. It doesn't check on its own unless you agree. While an update is waiting, the menu shows **Update Available** at the top. Before it installs an update, the app verifies the update's signature.
+
+Version 0.9 can't update itself, so install the next version by hand.
+
 ## Privacy
 
-The app collects nothing, shares nothing, and never connects to the internet. See [PRIVACY.md](PRIVACY.md) for what it stores on your Mac and how to delete it.
+The app collects nothing. It connects to the internet only to update itself. See [PRIVACY.md](PRIVACY.md) for what it stores on your Mac and how to delete it, or choose **Privacy Policy** in the menu.
 
 ## Building
 
@@ -113,8 +122,8 @@ Needs Xcode 27 and an Apple Development certificate for the project's team, beca
 | `make test` | Runs the unit tests. |
 | `make clean` | Deletes the build output. Does not touch the installed app. |
 | `make install` | Release build, installed in `/Applications` and opened. |
-| `make package` | Release build signed with a Developer ID, in `build/YubiGPG-Toggle.zip`. Not notarized. |
-| `make release` | The same, then notarized by Apple, so it opens on any Mac. |
+| `make package` | Release build signed with a Developer ID, in `build/release/YubiGPG-Toggle.zip`. Not notarized. |
+| `make release` | The same, then notarized by Apple, so it opens on any Mac. Also writes the appcast, the signed feed that tells the app about updates, to `build/release/appcast.xml`. |
 
 `make package` and `make release` also need a Developer ID Application certificate. `make release` needs the notarization credentials in the keychain. Store them once, and never put them in the repository:
 
@@ -122,9 +131,15 @@ Needs Xcode 27 and an Apple Development certificate for the project's team, beca
 xcrun notarytool store-credentials YubiGPGToggle
 ```
 
-Before a release, raise `MARKETING_VERSION` in the Xcode project. The build number is set for you.
+`make release` also needs the private key that signs updates. It is in the login keychain as "Private key for signing Sparkle updates". Back it up, and never put it in the repository. To copy it to another Mac, export it with `generate_keys -x <file>` and import it with `generate_keys -f <file>`. The tool is in `build/SourcePackages/artifacts/sparkle/Sparkle/bin/` after `make package`.
 
 Every `make` command that builds the app sets the build number to the number of commits (`git rev-list --count HEAD`). The About window shows it with the short commit hash, for example "Version 0.9 (48) · 963a41f". `-dirty` after the hash means the build included changes or new files that were not committed. Builds started in Xcode use the fixed number in the project file and show no hash.
+
+### Releasing
+
+1. Raise `MARKETING_VERSION` in the Xcode project and merge that into `main`.
+2. Run `make release` on an up-to-date `main`, in a full clone. Sparkle compares only the build number, which is the number of commits. A branch or a shallow clone can give a number that is too low, and then the app doesn't offer the update.
+3. Create a GitHub release tagged `v<MARKETING_VERSION>`. Attach `YubiGPG-Toggle.zip` and `appcast.xml` from `build/release/`. The app reads `appcast.xml` from the latest release, so update checks fail if it is missing.
 
 ## Tests
 

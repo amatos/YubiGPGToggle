@@ -3,8 +3,9 @@
 //  YubiGPG Toggle
 //
 //  The About window, opened from "About YubiGPG Toggle" in the menu bar menu.
-//  Shows the app icon, name, version and git commit, what the app is for, the copyright
-//  line and the license. The text lives in YubiGPGToggleCore/AboutText.swift.
+//  Shows the app icon, name, version and git commit, what the app is for, the
+//  copyright line, the license, third-party software and trademarks. The text
+//  lives in YubiGPGToggleCore/AboutText.swift.
 //
 
 import SwiftUI
@@ -21,6 +22,7 @@ struct AboutView: View {
         commit: infoValue("GitCommit")
     )
     private let license = AboutText.license()
+    private let sparkleLicense = AboutText.sparkleLicense()
 
     /// The app icon, loaded from the bundle's AppIcon resource (built from the
     /// AppIcon asset set). `NSApplication.applicationIconImage` returns the
@@ -65,14 +67,22 @@ struct AboutView: View {
                 .frame(width: Self.licenseBoxWidth)
 
             GroupBox("License") {
-                ScrollView {
-                    Text(license)
-                        .font(.system(size: Self.licenseFontSize, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(width: Self.licenseTextWidth, alignment: .leading)
-                        .padding(4)
-                }
-                .frame(width: Self.licenseBoxWidth, height: 180)
+                licenseBox(license, height: 100)
+            }
+
+            GroupBox("Third-Party Software") {
+                Text(LocalizedStringKey(AboutText.thirdPartySoftware))
+                    .frame(width: Self.licenseTextWidth, alignment: .leading)
+                licenseBox(sparkleLicense, height: 60)
+            }
+
+            GroupBox("Trademarks") {
+                Text(AboutText.trademarks)
+                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: Self.licenseTextWidth, alignment: .leading)
+                    .padding(4)
+                    .frame(width: Self.licenseBoxWidth)
             }
 
             Text(AboutText.copyright)
@@ -82,6 +92,17 @@ struct AboutView: View {
         }
         // The window is as wide as the license box plus this padding.
         .padding(20)
+    }
+
+    private func licenseBox(_ text: String, height: CGFloat) -> some View {
+        ScrollView {
+            Text(text)
+                .font(.system(size: Self.licenseFontSize, design: .monospaced))
+                .textSelection(.enabled)
+                .frame(width: Self.licenseTextWidth, alignment: .leading)
+                .padding(4)
+        }
+        .frame(width: Self.licenseBoxWidth, height: height)
     }
 }
 
