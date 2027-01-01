@@ -40,7 +40,8 @@ func runUntilDone(
     _ body: () async -> Bool
 ) async {
     for delay in delays {
-        try? await Task.sleep(for: delay)
+        // This clock stops while the Mac sleeps, so waits do not run out before it wakes.
+        try? await Task.sleep(for: delay, clock: .suspending)
         guard !Task.isCancelled else { return }
         if await body() { return }
     }
