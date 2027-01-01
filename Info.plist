@@ -9,7 +9,7 @@
 	<key>GitCommit</key>
 	<string>$(GIT_COMMIT)</string>
 	<key>SUFeedURL</key>
-	<string>https://github.com/amatos/YubiGPGToggle/releases/latest/download/appcast.xml</string>
+	<string>https://yubigpgtoggle.matos.cc/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>fCciBHqtaTtnqb0mPXJz8g2mKji94O9M1iq/Z7goJ2g=</string>
 	<!-- The app is sandboxed without network access, so Sparkle's helpers download and install. -->

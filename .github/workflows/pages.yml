@@ -1,0 +1,42 @@
+name: Publish site
+
+# Publishes site/ and the latest release's appcast.xml, where the app looks for updates, to GitHub Pages.
+on:
+  release:
+    types: [released] # leaves out drafts and pre-releases
+  push:
+    branches: [main]
+    paths: [site/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Each deploy replaces the whole site, so stop if the release has no appcast.xml.
+      # Only v0.9 may lack one: it came out before in-app updates.
+      - run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          [ "$tag" = v0.9 ] || gh release download "$tag" --pattern appcast.xml --dir site
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
