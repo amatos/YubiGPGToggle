@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YubiGPG Toggle</title>
+<meta name="description" content="A macOS menu bar app that keeps exactly one YubiKey's OpenPGP applet active.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="canonical" href="https://yubigpgtoggle.matos.cc/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yubigpgtoggle.matos.cc/">
+<meta property="og:title" content="YubiGPG Toggle">
+<meta property="og:description" content="A macOS menu bar app that keeps exactly one YubiKey's OpenPGP applet active.">
+<meta property="og:image" content="https://yubigpgtoggle.matos.cc/social-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The YubiGPG Toggle icon, two security keys with arrows between them, next to the words: Two YubiKeys, one active.">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header>
+  <img src="icon.png" width="128" height="128" alt="">
+  <h1>YubiGPG Toggle</h1>
+  <p>A macOS menu bar app for people with two YubiKeys that hold the same OpenPGP subkeys. It keeps OpenPGP on for exactly one of them, so gpg always uses the key you have at hand.</p>
+  <a class="download" href="https://github.com/amatos/YubiGPGToggle/releases/latest/download/YubiGPG-Toggle.zip">Download for Mac</a>
+  <p>Free and open source. Needs macOS 15 or later, on Apple silicon or Intel.</p>
+</header>
+<main>
+  <h2>What it does</h2>
+  <table>
+    <thead><tr><th scope="col">Where you are</th><th scope="col">Primary key</th><th scope="col">Laptop key</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">At the desk</th><td>OpenPGP on</td><td>OpenPGP off</td></tr>
+      <tr><th scope="row">Away</th><td>Not plugged in</td><td>OpenPGP on</td></tr>
+    </tbody>
+  </table>
+  <p>You are at the desk when the primary key is plugged in. The app switches by itself, and you can pause it from the menu bar.</p>
+
+  <div class="screenshots">
+    <figure>
+      <picture>
+        <source srcset="desk-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="desk-light.png" width="520" height="860" alt="The settings window at the desk. Both keys are plugged in. OpenPGP is on for the primary key and off for the laptop key.">
+      </picture>
+      <figcaption>At the desk: the primary key is on.</figcaption>
+    </figure>
+    <figure>
+      <picture>
+        <source srcset="away-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="away-light.png" width="520" height="790" alt="The settings window away from the desk. Only the laptop key is plugged in, and its OpenPGP is on.">
+      </picture>
+      <figcaption>Away: the laptop key is on.</figcaption>
+    </figure>
+  </div>
+
+  <h2>Set it up</h2>
+  <ol>
+    <li>Unzip the download, move the app to <strong>Applications</strong> and open it.</li>
+    <li>Click the menu bar icon and choose <strong>Settings…</strong></li>
+    <li>Pick your <strong>Primary key</strong> and your <strong>Laptop key</strong> by serial number.</li>
+    <li>Turn on <strong>Launch at login</strong> if you want it to start by itself.</li>
+  </ol>
+
+  <h2>Privacy</h2>
+  <p>The app collects nothing, and never asks for your PINs. Read the <a href="https://github.com/amatos/YubiGPGToggle/blob/main/PRIVACY.md">privacy policy</a>.</p>
+
+  <h2>Help</h2>
+  <p>The <a href="https://github.com/amatos/YubiGPGToggle#readme">README</a> covers how it works and troubleshooting. For anything else, <a href="https://github.com/amatos/YubiGPGToggle/issues">open an issue</a>.</p>
+</main>
+<footer>
+  <p>Copyright © 2026 Alberth Matos. Released under the <a href="https://github.com/amatos/YubiGPGToggle/blob/main/LICENSE">MIT License</a>. YubiKey is a trademark of Yubico. YubiGPG Toggle is an independent app, with no affiliation with or endorsement from Yubico.</p>
+</footer>
+</body>
+</html>

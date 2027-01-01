@@ -139,7 +139,9 @@ Every `make` command that builds the app sets the build number to the number of 
 
 1. Raise `MARKETING_VERSION` in the Xcode project and merge that into `main`.
 2. Run `make release` on an up-to-date `main`, in a full clone. Sparkle compares only the build number, which is the number of commits. A branch or a shallow clone can give a number that is too low, and then the app doesn't offer the update.
-3. Create a GitHub release tagged `v<MARKETING_VERSION>`. Attach `YubiGPG-Toggle.zip` and `appcast.xml` from `build/release/`. The app reads `appcast.xml` from the latest release, so update checks fail if it is missing.
+3. Create a GitHub release tagged `v<MARKETING_VERSION>`. Attach `YubiGPG-Toggle.zip` and `appcast.xml` from `build/release/` before you publish it. Publishing starts the [Publish site](.github/workflows/pages.yml) workflow, which copies `appcast.xml` to <https://yubigpgtoggle.matos.cc/appcast.xml>, where the app looks for updates. If `appcast.xml` was missing, the workflow fails: attach the file, then run the workflow again.
+
+The same workflow publishes the website in `site/` when a change to it reaches `main`. The custom domain is set in the repository settings, under **Pages**. Keep it, because released apps can only find updates at that address.
 
 ## Tests
 
