@@ -113,6 +113,16 @@ Needs Xcode 27 and an Apple Development certificate for the project's team, beca
 | `make test` | Runs the unit tests. |
 | `make clean` | Deletes the build output. Does not touch the installed app. |
 | `make install` | Release build, installed in `/Applications` and opened. |
+| `make package` | Release build signed with a Developer ID, in `build/YubiGPG-Toggle.zip`. Not notarized. |
+| `make release` | The same, then notarized by Apple, so it opens on any Mac. |
+
+`make package` and `make release` also need a Developer ID Application certificate. `make release` needs the notarization credentials in the keychain. Store them once, and never put them in the repository:
+
+```sh
+xcrun notarytool store-credentials YubiGPGToggle
+```
+
+Before a release, raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project.
 
 ## Tests
 
