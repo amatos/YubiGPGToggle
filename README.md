@@ -23,10 +23,10 @@ Menu bar icon: upright key = at desk, sideways key = away, key with a question m
 | File | What it does |
 |---|---|
 | `YubiGPGToggleCore/SwitchPolicy.swift` | **The rules.** Start here for "why did it do that?" Pure logic, unit tested. |
-| `YubiGPGToggleCore/Sequencing.swift` | What happens when a step fails: stop switching, or retry a read once. Also keeps manual changes one at a time, including while the key reboots. |
+| `YubiGPGToggleCore/Sequencing.swift` | What happens when a step fails: stop switching, retry a read once, or repeat a skipped check. Also keeps manual changes one at a time, including while the key reboots. |
 | `YubiGPGToggleCore/SavedSerials.swift` | Reads saved serial numbers and ignores invalid ones. |
 | `YubiGPGToggleCore/LaunchAtLogin.swift` | The message shown after **Launch at login** is switched. |
-| `YubiGPG Toggle/KeySwitcher.swift` | Watches for keys coming and going and for wake from sleep, waits 3 s for things to settle, then applies the rules. |
+| `YubiGPG Toggle/KeySwitcher.swift` | Watches for keys coming and going and for wake from sleep, waits 3 s for things to settle, then applies the rules. Tries a skipped check again up to three times. |
 | `YubiGPG Toggle/YubiKeyCardReader.swift` | The only code that talks to hardware (Apple's CryptoTokenKit). |
 | `YubiGPGToggleCore/ManagementProtocol.swift` | Bytes for the YubiKey Management applet, the same protocol `ykman config usb` uses. Also refuses unsafe changes: a locked key, or one that would be left with no smart card apps. |
 | `YubiGPGToggleCore/OpenPGPProtocol.swift` | Reads a key's serial without upsetting gpg (see below). |
@@ -99,7 +99,7 @@ In the main window, each plugged-in key shows its model, firmware and where it i
 - **"would turn off every smart card app"**: a safety net. The app talks to keys through the smart card interface, so it refuses any change that would leave a key with no smart card apps, because the key would then be unreachable.
 - **"Launch at login needs your approval"**: macOS is waiting for you to allow the app in System Settings > General > Login Items. The switch stays off until you do.
 - **"SELECT OpenPGP failed" or "does not have a YubiKey serial number"**: the key gave an unexpected answer, so the app can't tell whether gpg is using it. It leaves that key alone instead of risking a `Card error`. Use "Check now" to try again.
-- **"the unreadable YubiKey could be the primary key"**: a plugged-in key can't be read and the primary key wasn't found, so the app can't tell whether you are away, and changes nothing. If that key is not your primary key, unplug it. A key whose OpenPGP is off and that reports no serial number doesn't block switching, because it can't be picked as the primary key.
+- **"the unreadable YubiKey could be the primary key"**: a plugged-in key can't be read and the primary key wasn't found, so the app can't tell whether you are away, and changes nothing. It tries again after 5, 15 and 45 seconds, then waits until something changes or you click "Check now". If that key is not your primary key, unplug it. A key whose OpenPGP is off and that reports no serial number doesn't block switching, because it can't be picked as the primary key.
 - **Settings**: stored in the app's sandbox container. Picking "Not set" in the Settings window clears only that key choice; the app still remembers the serial number and model of every key it has seen. To erase everything, quit the app and remove `~/Library/Containers/cc.matos.YubiGPGToggle`.
 
 ## Updates

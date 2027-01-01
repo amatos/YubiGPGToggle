@@ -32,6 +32,21 @@ func retryingOnce<T>(
     }
 }
 
+/// Waits for each delay in turn and then runs `body`, until it returns `true`,
+/// the delays run out, or the task is cancelled.
+func runUntilDone(
+    delays: [Duration],
+    isolation: isolated (any Actor)? = #isolation,
+    _ body: () async -> Bool
+) async {
+    for delay in delays {
+        // This clock stops while the Mac sleeps, so waits do not run out before it wakes.
+        try? await Task.sleep(for: delay, clock: .suspending)
+        guard !Task.isCancelled else { return }
+        if await body() { return }
+    }
+}
+
 /// Starts `body`, unless the owner's busy flag is already set. The flag is set
 /// before this returns, so a double-click cannot start two changes, and is
 /// cleared `settleDelay` after `body` finishes. The key reboots in that time, so
