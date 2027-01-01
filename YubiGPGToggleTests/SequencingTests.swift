@@ -67,6 +67,41 @@ struct SequencingTests {
         #expect(attempts == 2)
     }
 
+    // MARK: Checking again after a skipped check
+
+    @Test func skippedCheckIsRepeatedUntilOneIsDone() async {
+        var attempts = 0
+        await runUntilDone(delays: [.zero, .zero, .zero]) {
+            attempts += 1
+            return attempts == 2
+        }
+        #expect(attempts == 2)
+    }
+
+    @Test func checksStopWhenTheDelaysRunOut() async {
+        var attempts = 0
+        await runUntilDone(delays: [.zero, .zero, .zero]) {
+            attempts += 1
+            return false
+        }
+        #expect(attempts == 3)
+    }
+
+    @MainActor @Test func cancellingStopsFurtherChecks() async {
+        var attempts = 0
+        // Never waits this long: cancelling the task ends the delay.
+        let checks = Task {
+            await runUntilDone(delays: [.zero, .seconds(60)]) {
+                attempts += 1
+                return false
+            }
+        }
+        while attempts == 0 { await Task.yield() }
+        checks.cancel()
+        await checks.value
+        #expect(attempts == 1)
+    }
+
     // MARK: One change at a time
 
     @MainActor private final class Owner {

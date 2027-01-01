@@ -13,7 +13,8 @@
 //
 //    smart card reader list changes / Mac wakes / you change a setting
 //        -> scheduleCheck()            waits a few seconds for things to settle
-//        -> runCheck()                 reads every plugged-in YubiKey
+//        -> runCheck()                 reads every plugged-in YubiKey; if it is
+//                                      skipped, tries again a few times
 //        -> SwitchPolicy.plan(...)     decides what (if anything) to change
 //        -> reader.setOpenPGP(...)     makes the change; the YubiKey reboots,
 //                                      which changes the reader list, which runs
@@ -49,6 +50,10 @@ final class KeySwitcher {
     /// plugging in a dock connects several devices one after another, so we
     /// let things settle instead of reacting to every single blip.
     static let settleDelay: Duration = .seconds(3)
+
+    /// How long to wait before each new try after a skipped check. The list is
+    /// short so that a key that never reads does not fill the activity list.
+    static let skippedCheckRetryDelays: [Duration] = [.seconds(5), .seconds(15), .seconds(45)]
 
     /// How many lines to keep in the in-app activity list.
     static let maxActivityEntries = 50
@@ -136,7 +141,8 @@ final class KeySwitcher {
     private let defaults = UserDefaults.standard
     private let logger = Logger(subsystem: "cc.matos.YubiGPGToggle", category: "KeySwitcher")
 
-    /// The check that is waiting for things to settle (see `scheduleCheck`).
+    /// The check that is waiting for things to settle, or to try again after a
+    /// skipped check (see `scheduleCheck`).
     private var pendingCheck: Task<Void, Never>?
     /// Set when something changes while a check is already running, so we
     /// run one more check afterwards instead of two at once.
@@ -210,24 +216,27 @@ final class KeySwitcher {
     // MARK: - Checking
 
     /// Asks for a check after things settle. Calling this many times in a row
-    /// (e.g. while a dock connects) results in just one check.
+    /// (e.g. while a dock connects) results in just one check. A skipped check is
+    /// tried again a few times, unless another check is asked for first.
     func scheduleCheck(reason: String) {
         logger.info("Check requested: \(reason, privacy: .public)")
         pendingCheck?.cancel()
         pendingCheck = Task {
-            try? await Task.sleep(for: Self.settleDelay)
-            guard !Task.isCancelled else { return }
-            await runCheck(reason: reason)
+            await runUntilDone(delays: [Self.settleDelay] + Self.skippedCheckRetryDelays) {
+                await runCheck(reason: reason)
+            }
         }
     }
 
     /// Reads all keys and, if automatic switching is on, applies whatever
     /// SwitchPolicy says should change.
-    private func runCheck(reason: String) async {
+    /// - Returns: `false` if the check was skipped because of an unreadable key.
+    @discardableResult
+    private func runCheck(reason: String) async -> Bool {
         // Never run two checks at the same time.
         if isChecking {
             checkRequestedWhileBusy = true
-            return
+            return true
         }
         isChecking = true
         defer {
@@ -257,7 +266,7 @@ final class KeySwitcher {
             }
         } catch {
             log("Could not read YubiKeys: \(error)", isError: true)
-            return
+            return true // No smart card access at all; trying again would not help.
         }
         rememberSerials(keys.map(\.serial))
         rememberDeviceInfo(from: keys)
@@ -284,7 +293,7 @@ final class KeySwitcher {
             hasUnreadableYubiKey: hasUnreadableYubiKey
         ) else {
             log("Skipped switching: the unreadable YubiKey could be the primary key. If it is not, unplug it.", isError: true)
-            return
+            return false
         }
         let newLocation = SwitchPolicy.location(
             primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed
@@ -294,13 +303,14 @@ final class KeySwitcher {
             location = newLocation
         }
 
-        guard isAutomaticSwitchingEnabled else { return }
+        guard isAutomaticSwitchingEnabled else { return true }
 
         // Decide and act.
         let actions = SwitchPolicy.plan(
             primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed
         )
         await runUntilFailure(actions) { await perform($0) }
+        return true
     }
 
     /// Carries out one planned change and logs the result.
