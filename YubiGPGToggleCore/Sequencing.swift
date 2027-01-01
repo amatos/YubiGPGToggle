@@ -37,7 +37,7 @@ func retryingOnce<T>(
 /// cleared `settleDelay` after `body` finishes. The key reboots in that time, so
 /// another change would fail with "not plugged in".
 /// - Returns: the started task, or nil if the owner was busy.
-@MainActor @discardableResult
+@MainActor
 func startIfIdle<Owner: AnyObject>(
     _ owner: Owner,
     _ isBusy: ReferenceWritableKeyPath<Owner, Bool>,
