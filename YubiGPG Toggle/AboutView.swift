@@ -62,13 +62,13 @@ struct AboutView: View {
                 .frame(width: Self.licenseBoxWidth)
 
             GroupBox("License") {
-                licenseBox(license, height: 180)
+                licenseBox(license, height: 100)
             }
 
             GroupBox("Third-Party Software") {
                 Text(LocalizedStringKey(AboutText.thirdPartySoftware))
                     .frame(width: Self.licenseTextWidth, alignment: .leading)
-                licenseBox(sparkleLicense, height: 100)
+                licenseBox(sparkleLicense, height: 60)
             }
 
             GroupBox("Trademarks") {
