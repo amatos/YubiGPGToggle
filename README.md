@@ -9,7 +9,7 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 
 ## Setup
 
-1. Build and run the `YubiGPG Toggle` scheme in Xcode.
+1. Run `make install`. It builds the app, puts it in `/Applications` and opens it. To update later, run it again: it quits the running copy and replaces it. (To work on the app, build and run the `YubiGPG Toggle` scheme in Xcode instead.)
 2. Click the menu bar icon and choose **Settings…** (⌘,).
 3. In the window, pick the **Primary key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
 4. Turn on **Launch at login** if you want it to start automatically.
@@ -98,10 +98,21 @@ In the main window, each plugged-in key shows its model, firmware and where it i
 
 The app collects nothing, shares nothing, and never connects to the internet. See [PRIVACY.md](PRIVACY.md) for what it stores on your Mac and how to delete it.
 
+## Building
+
+Needs Xcode 27 and an Apple Development certificate for the project's team, because the app is signed.
+
+| Command | What it does |
+|---|---|
+| `make` | Debug build, in Xcode's DerivedData folder. |
+| `make test` | Runs the unit tests. |
+| `make clean` | Deletes the build output. Does not touch the installed app. |
+| `make install` | Release build, installed in `/Applications` and opened. |
+
 ## Tests
 
 ```sh
-xcodebuild test -scheme YubiGPGToggleTests -destination 'platform=macOS'
+make test
 ```
 
 The test data is real bytes captured from the two YubiKeys this app was built against.
