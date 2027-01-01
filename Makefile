@@ -7,6 +7,8 @@ RELEASE_ZIP := $(RELEASE_DIR)/YubiGPG-Toggle.zip
 REPO_URL := https://github.com/amatos/YubiGPGToggle
 PACKAGES_DIR := build/SourcePackages
 GENERATE_APPCAST := $(PACKAGES_DIR)/artifacts/sparkle/Sparkle/bin/generate_appcast
+# The GitHub release tag, used in the appcast's download link.
+RELEASE_TAG ?= v$$(plutil -extract CFBundleShortVersionString raw "$(RELEASE_APP)/Contents/Info.plist")
 # The keychain item that `xcrun notarytool store-credentials` created.
 NOTARY_PROFILE := YubiGPGToggle
 
@@ -54,7 +56,7 @@ release: package
 	$(MAKE) appcast
 
 # Signs the zip with the Sparkle key in the login keychain.
-# The download link only works if the release tag is v<MARKETING_VERSION>.
+# The download link only works if the GitHub release is tagged RELEASE_TAG.
 appcast:
-	$(GENERATE_APPCAST) --link $(REPO_URL) --download-url-prefix "$(REPO_URL)/releases/download/v$$(plutil -extract CFBundleShortVersionString raw "$(RELEASE_APP)/Contents/Info.plist")/" $(RELEASE_DIR)
+	$(GENERATE_APPCAST) --link $(REPO_URL) --download-url-prefix "$(REPO_URL)/releases/download/$(RELEASE_TAG)/" $(RELEASE_DIR)
 	grep -q 'sparkle:edSignature=' $(RELEASE_DIR)/appcast.xml
