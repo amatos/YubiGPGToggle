@@ -2,9 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Only the Sparkle (in-app updates) keys. Xcode adds the rest from the build settings.
+	<!-- Only the git commit and the Sparkle (in-app updates) keys. Xcode adds the rest from the build settings.
 	     SUEnableAutomaticChecks is left out on purpose: Sparkle then asks the user
 	     before it checks for updates automatically. -->
+	<!-- Set by the Makefile. Empty in builds started from Xcode. -->
+	<key>GitCommit</key>
+	<string>$(GIT_COMMIT)</string>
 	<key>SUFeedURL</key>
 	<string>https://github.com/amatos/YubiGPGToggle/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>

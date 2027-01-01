@@ -38,7 +38,7 @@ Menu bar icon: upright key = at desk, sideways key = away, key with a question m
 | `YubiGPG Toggle/PrivacyPolicyView.swift` | The Privacy Policy window. Shows `PRIVACY.md`. |
 | `YubiGPG Toggle.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. Also lets it talk to Sparkle's installer. |
 | `YubiGPG Toggle/AppUpdater.swift` | Starts Sparkle, and tells the menu when an update is waiting. |
-| `Info.plist` | Settings for [Sparkle](https://sparkle-project.org), the framework that updates the app. |
+| `Info.plist` | The git commit shown in the About window, and settings for [Sparkle](https://sparkle-project.org), the framework that updates the app. |
 
 Turning an applet on or off makes the YubiKey reboot itself. It disappears from USB for a second or two and comes back. `ykman` does the same thing. The reboot triggers one more check, which finds nothing left to do. After a change by hand, the **Turn on** and **Turn off** buttons stay greyed out for 3 seconds, so you can't click while the key is gone.
 
@@ -133,10 +133,12 @@ xcrun notarytool store-credentials YubiGPGToggle
 
 `make release` also needs the private key that signs updates. It is in the login keychain as "Private key for signing Sparkle updates". Back it up, and never put it in the repository. To copy it to another Mac, export it with `generate_keys -x <file>` and import it with `generate_keys -f <file>`. The tool is in `build/SourcePackages/artifacts/sparkle/Sparkle/bin/` after `make package`.
 
+Every `make` command that builds the app sets the build number to the number of commits (`git rev-list --count HEAD`). The About window shows it with the short commit hash, for example "Version 0.9 (48) · 963a41f". `-dirty` after the hash means the build included changes or new files that were not committed. Builds started in Xcode use the fixed number in the project file and show no hash.
+
 ### Releasing
 
-1. Raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project. Sparkle compares only `CURRENT_PROJECT_VERSION`. If it stays the same, the app doesn't offer the update.
-2. Run `make release`.
+1. Raise `MARKETING_VERSION` in the Xcode project and merge that into `main`.
+2. Run `make release` on an up-to-date `main`, in a full clone. Sparkle compares only the build number, which is the number of commits. A branch or a shallow clone can give a number that is too low, and then the app doesn't offer the update.
 3. Create a GitHub release tagged `v<MARKETING_VERSION>`. Attach `YubiGPG-Toggle.zip` and `appcast.xml` from `build/release/`. The app reads `appcast.xml` from the latest release, so update checks fail if it is missing.
 
 ## Tests

@@ -3,8 +3,9 @@
 //  YubiGPG Toggle
 //
 //  The About window, opened from "About YubiGPG Toggle" in the menu bar menu.
-//  Shows the app icon, name and version, what the app is for, the copyright
-//  line, the license, third-party software and trademarks. The text lives in YubiGPGToggleCore/AboutText.swift.
+//  Shows the app icon, name, version and git commit, what the app is for, the
+//  copyright line, the license, third-party software and trademarks. The text
+//  lives in YubiGPGToggleCore/AboutText.swift.
 //
 
 import SwiftUI
@@ -15,8 +16,11 @@ struct AboutView: View {
     }
 
     private let name = infoValue("CFBundleDisplayName")
-    private let version = infoValue("CFBundleShortVersionString")
-    private let build = infoValue("CFBundleVersion")
+    private let versionLine = AboutText.versionLine(
+        version: infoValue("CFBundleShortVersionString"),
+        build: infoValue("CFBundleVersion"),
+        commit: infoValue("GitCommit")
+    )
     private let license = AboutText.license()
     private let sparkleLicense = AboutText.sparkleLicense()
 
@@ -52,8 +56,9 @@ struct AboutView: View {
             Text(name)
                 .font(.title2.bold())
 
-            Text("Version \(version) (\(build))")
+            Text(versionLine)
                 .font(.caption)
+                .textSelection(.enabled)
                 .foregroundStyle(.secondary)
 
             Text(AboutText.purpose)
