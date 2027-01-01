@@ -34,18 +34,21 @@ func retryingOnce<T>(
 
 /// Starts `body`, unless the owner's busy flag is already set. The flag is set
 /// before this returns, so a double-click cannot start two changes, and is
-/// cleared when `body` finishes.
+/// cleared `settleDelay` after `body` finishes. The key reboots in that time, so
+/// another change would fail with "not plugged in".
 /// - Returns: the started task, or nil if the owner was busy.
 @MainActor @discardableResult
 func startIfIdle<Owner: AnyObject>(
     _ owner: Owner,
     _ isBusy: ReferenceWritableKeyPath<Owner, Bool>,
+    settleDelay: Duration,
     body: @escaping @MainActor () async -> Void
 ) -> Task<Void, Never>? {
     guard !owner[keyPath: isBusy] else { return nil }
     owner[keyPath: isBusy] = true
     return Task {
         await body()
+        try? await Task.sleep(for: settleDelay)
         owner[keyPath: isBusy] = false
     }
 }
