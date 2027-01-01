@@ -16,7 +16,7 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 
 Closing the window does not quit the app; switching keeps running. Quit from the menu bar icon. The window never opens by itself (not at launch, not at login).
 
-Menu bar icon: desktop computer = at desk, laptop = away, key = not set up, pause = automatic switching paused.
+Menu bar icon: upright key = at desk, sideways key = away, key with a question mark = not set up, pause = automatic switching paused.
 
 ## How it works
 
@@ -92,6 +92,10 @@ In the main window, each plugged-in key shows its model, firmware and where it i
 - **"configuration lock code"**: the key was locked with `ykman config set-lock-code`. The app won't change a locked key.
 - **"would turn off every smart card app"**: a safety net. The app talks to keys through the smart card interface, so it refuses any change that would leave a key with no smart card apps, because the key would then be unreachable.
 - **Settings**: stored in the app's sandbox container. To reset, pick "Not set" in the Settings window.
+
+## Privacy
+
+The app collects nothing, shares nothing, and never connects to the internet. See [PRIVACY.md](PRIVACY.md) for what it stores on your Mac and how to delete it.
 
 ## Tests
 
