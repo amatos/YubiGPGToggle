@@ -55,7 +55,6 @@ nonisolated enum YubiKeyCardReaderError: Error, CustomStringConvertible {
     case keyNotConnected(serial: UInt32)
     case couldNotOpenCard(slotName: String)
     case commandFailed(command: String, statusWord: UInt16)
-    case notAYubiKey(slotName: String)
 
     var description: String {
         switch self {
@@ -67,8 +66,6 @@ nonisolated enum YubiKeyCardReaderError: Error, CustomStringConvertible {
             return "Could not open a session with \"\(slotName)\""
         case let .commandFailed(command, statusWord):
             return String(format: "%@ failed with status 0x%04X", command, statusWord)
-        case let .notAYubiKey(slotName):
-            return "\"\(slotName)\" does not look like a YubiKey with a serial number"
         }
     }
 }
@@ -136,7 +133,7 @@ actor YubiKeyCardReader {
             try Self.selectManagementApplication(card)
             let config = try Self.readConfig(card)
             guard let serial = config.serial else {
-                throw YubiKeyCardReaderError.notAYubiKey(slotName: slotName)
+                throw ManagementProtocolError.noSerialNumber
             }
             return ConnectedYubiKey(
                 slotName: slotName, serial: serial, isOpenPGPEnabled: config.isOpenPGPEnabled,

@@ -247,7 +247,9 @@ final class KeySwitcher {
             keys = result.keys
             for (slotName, error) in result.skipped {
                 if slotName.localizedCaseInsensitiveContains("YubiKey") {
-                    hasUnreadableYubiKey = true
+                    if SwitchPolicy.couldBePrimaryKey(afterReadError: error) {
+                        hasUnreadableYubiKey = true
+                    }
                     log("Could not read \"\(slotName)\": \(error)", isError: true)
                 } else {
                     logger.info("Skipped reader \"\(slotName, privacy: .public)\": \(error, privacy: .public)")
@@ -281,7 +283,7 @@ final class KeySwitcher {
             primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed,
             hasUnreadableYubiKey: hasUnreadableYubiKey
         ) else {
-            log("Skipped switching: the unreadable YubiKey could be the primary key", isError: true)
+            log("Skipped switching: the unreadable YubiKey could be the primary key. If it is not, unplug it.", isError: true)
             return
         }
         let newLocation = SwitchPolicy.location(
