@@ -49,6 +49,16 @@ nonisolated enum SwitchPolicy {
         return connected.contains(where: { $0.serial == primary }) ? .atDesk : .away
     }
 
+    /// Whether the keys we could read are enough to know where you are.
+    /// "Away" means the primary key is missing, and a plugged-in YubiKey that
+    /// we could not read might be that key.
+    static func canDecide(
+        primaryKeySerial: UInt32?, laptopKeySerial: UInt32?, connected: [ObservedKey], hasUnreadableYubiKey: Bool
+    ) -> Bool {
+        !hasUnreadableYubiKey
+            || location(primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: connected) != .away
+    }
+
     /// Decides what to change. Returns an empty list when everything is
     /// already as it should be, so calling this repeatedly is safe.
     ///

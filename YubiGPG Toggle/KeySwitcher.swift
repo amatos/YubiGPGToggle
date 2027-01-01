@@ -230,10 +230,18 @@ final class KeySwitcher {
 
         // Read what is plugged in.
         let keys: [ConnectedYubiKey]
+        var hasUnreadableYubiKey = false
         do {
-            keys = try await reader.connectedKeys(onSkip: { [logger] message in
-                logger.info("\(message, privacy: .public)")
-            })
+            let result = try await reader.connectedKeys()
+            keys = result.keys
+            for (slotName, error) in result.skipped {
+                if slotName.localizedCaseInsensitiveContains("YubiKey") {
+                    hasUnreadableYubiKey = true
+                    log("Could not read \"\(slotName)\": \(error)", isError: true)
+                } else {
+                    logger.info("Skipped reader \"\(slotName, privacy: .public)\": \(error, privacy: .public)")
+                }
+            }
         } catch {
             log("Could not read YubiKeys: \(error)", isError: true)
             return
@@ -258,6 +266,13 @@ final class KeySwitcher {
         logger.info("Check (\(reason, privacy: .public)) found: \(summary.isEmpty ? "no YubiKeys" : summary, privacy: .public)")
 
         let observed = keys.map { ObservedKey(serial: $0.serial, isOpenPGPEnabled: $0.isOpenPGPEnabled) }
+        guard SwitchPolicy.canDecide(
+            primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed,
+            hasUnreadableYubiKey: hasUnreadableYubiKey
+        ) else {
+            log("Skipped switching: the unreadable YubiKey could be the primary key", isError: true)
+            return
+        }
         let newLocation = SwitchPolicy.location(
             primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed
         )
@@ -272,13 +287,13 @@ final class KeySwitcher {
         let actions = SwitchPolicy.plan(
             primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed
         )
-        for action in actions {
-            await perform(action)
-        }
+        await runUntilFailure(actions) { await perform($0) }
     }
 
     /// Carries out one planned change and logs the result.
-    private func perform(_ action: PlannedAction) async {
+    /// - Returns: `false` if it failed.
+    @discardableResult
+    private func perform(_ action: PlannedAction) async -> Bool {
         switch action {
         case let .setOpenPGP(serial, enabled):
             do {
@@ -286,8 +301,10 @@ final class KeySwitcher {
                 if changed {
                     log("\(enabled ? "Enabled" : "Disabled") OpenPGP on \(serial)")
                 }
+                return true
             } catch {
                 log("Failed to \(enabled ? "enable" : "disable") OpenPGP on \(serial): \(error)", isError: true)
+                return false
             }
         }
     }
