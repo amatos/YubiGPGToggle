@@ -31,3 +31,21 @@ func retryingOnce<T>(
         return try await body()
     }
 }
+
+/// Starts `body`, unless the owner's busy flag is already set. The flag is set
+/// before this returns, so a double-click cannot start two changes, and is
+/// cleared when `body` finishes.
+/// - Returns: the started task, or nil if the owner was busy.
+@MainActor @discardableResult
+func startIfIdle<Owner: AnyObject>(
+    _ owner: Owner,
+    _ isBusy: ReferenceWritableKeyPath<Owner, Bool>,
+    body: @escaping @MainActor () async -> Void
+) -> Task<Void, Never>? {
+    guard !owner[keyPath: isBusy] else { return nil }
+    owner[keyPath: isBusy] = true
+    return Task {
+        await body()
+        owner[keyPath: isBusy] = false
+    }
+}

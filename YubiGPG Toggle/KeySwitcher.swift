@@ -146,6 +146,8 @@ final class KeySwitcher {
     private var slotNamesObservation: NSKeyValueObservation?
     /// Keeps the "Mac woke up" observation alive.
     private var wakeObserver: NSObjectProtocol?
+    /// Keeps the "app became active" observation alive.
+    private var activeObserver: NSObjectProtocol?
 
     // MARK: - Setup
 
@@ -153,11 +155,11 @@ final class KeySwitcher {
     ///   preview never touches real hardware.
     init(startMonitoring: Bool = true) {
         // Load saved settings. (didSet does not run during init, which is what we want.)
-        primaryKeySerial = Self.loadSerial(forKey: DefaultsKey.primaryKeySerial, from: .standard)
-        laptopKeySerial = Self.loadSerial(forKey: DefaultsKey.laptopKeySerial, from: .standard)
+        primaryKeySerial = UserDefaults.standard.serial(forKey: DefaultsKey.primaryKeySerial)
+        laptopKeySerial = UserDefaults.standard.serial(forKey: DefaultsKey.laptopKeySerial)
         // Automatic switching defaults to ON the first time the app runs.
         isAutomaticSwitchingEnabled = UserDefaults.standard.object(forKey: DefaultsKey.automaticSwitching) as? Bool ?? true
-        knownSerials = (UserDefaults.standard.array(forKey: DefaultsKey.knownSerials) as? [Int] ?? []).map { UInt32($0) }
+        knownSerials = UserDefaults.standard.serials(forKey: DefaultsKey.knownSerials)
         knownDeviceInfo = Self.loadDeviceInfo(from: .standard)
 
         if startMonitoring {
@@ -192,7 +194,16 @@ final class KeySwitcher {
             }
         }
 
-        // 3. And once right now, at launch.
+        // 3. Coming back to the app, maybe from approving it in System Settings.
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshLaunchAtLogin()
+            }
+        }
+
+        // 4. And once right now, at launch.
         scheduleCheck(reason: "app launched")
     }
 
@@ -314,10 +325,16 @@ final class KeySwitcher {
     /// Turns OpenPGP on or off by hand. Only offered while automatic switching
     /// is paused; otherwise the next check would immediately undo it.
     func manuallySetOpenPGP(serial: UInt32, enabled: Bool) {
-        Task {
+        let change = startIfIdle(self, \.isChecking) { [self] in
             log("Manual: \(enabled ? "enable" : "disable") OpenPGP on \(serial)")
             await perform(.setOpenPGP(serial: serial, enabled: enabled))
-            scheduleCheck(reason: "manual change")
+            // Stay busy while the key reboots: a click now would fail with "not plugged in".
+            try? await Task.sleep(for: Self.settleDelay)
+        }
+        guard let change else { return }
+        Task {
+            await change.value
+            await runCheck(reason: "manual change")
         }
     }
 
@@ -330,10 +347,18 @@ final class KeySwitcher {
             } else {
                 try SMAppService.mainApp.unregister()
             }
-            log("Launch at login \(enabled ? "on" : "off")")
         } catch {
             log("Could not change launch at login: \(error)", isError: true)
         }
+        refreshLaunchAtLogin()
+        let status = SMAppService.mainApp.status
+        if let message = launchAtLoginMessage(requested: enabled, status: status) {
+            log(message, isError: status == .requiresApproval)
+        }
+    }
+
+    /// Picks up changes made in System Settings.
+    private func refreshLaunchAtLogin() {
         isLaunchAtLoginEnabled = SMAppService.mainApp.status == .enabled
     }
 
@@ -389,10 +414,6 @@ final class KeySwitcher {
         } else {
             defaults.removeObject(forKey: key)
         }
-    }
-
-    private static func loadSerial(forKey key: String, from defaults: UserDefaults) -> UInt32? {
-        (defaults.object(forKey: key) as? Int).map { UInt32($0) }
     }
 
     static func describe(_ location: Location) -> String {

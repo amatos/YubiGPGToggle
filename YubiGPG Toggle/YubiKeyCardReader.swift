@@ -81,8 +81,9 @@ nonisolated enum YubiKeyCardReaderError: Error, CustomStringConvertible {
 
 /// Talks to YubiKeys over CryptoTokenKit.
 ///
-/// This is an `actor` so that only one conversation with the hardware happens
-/// at a time. Two overlapping writes to the same YubiKey would be bad.
+/// This is an `actor` to protect its state, but that does not stop calls from
+/// overlapping: a second one can start while the first is awaiting.
+/// `KeySwitcher.isChecking` is what keeps hardware access one at a time.
 actor YubiKeyCardReader {
 
     /// Models learned from the Management applet, by serial, so we can still
@@ -133,7 +134,10 @@ actor YubiKeyCardReader {
     private func readKey(slotName: String, manager: TKSmartCardSlotManager) async throws -> ConnectedYubiKey {
         let key = try await withCardSession(slotName: slotName, manager: manager) { card in
             // Step 1
-            if let serial = try Self.serialFromOpenPGPApplet(card) {
+            let openPGPSerial = try OpenPGPProtocol.readSerial { ins, p1, p2, data in
+                try card.send(ins: ins, p1: p1, p2: p2, data: data, le: 0)
+            }
+            if let serial = openPGPSerial {
                 return ConnectedYubiKey(
                     slotName: slotName, serial: serial, isOpenPGPEnabled: true,
                     firmwareVersion: Self.firmwareVersionFromOpenPGPApplet(card)
@@ -258,29 +262,6 @@ actor YubiKeyCardReader {
         }
         defer { card.endSession() }
         return try body(card)
-    }
-
-    /// Selects the OpenPGP applet and reads the serial from its application ID.
-    /// Returns nil if the OpenPGP applet is not there (i.e. OpenPGP is disabled).
-    private static func serialFromOpenPGPApplet(_ card: TKSmartCard) throws -> UInt32? {
-        let (selectStatus, _) = try card.send(
-            ins: ManagementProtocol.instructionSelect, p1: 0x04, p2: 0x00,
-            data: OpenPGPProtocol.applicationIDPrefix, le: 0
-        )
-        if selectStatus != ManagementProtocol.statusSuccess {
-            // 0x6A82 "not found" is the normal answer when OpenPGP is disabled.
-            return nil
-        }
-        let (status, aid) = try card.send(
-            ins: OpenPGPProtocol.instructionGetData,
-            p1: UInt8(OpenPGPProtocol.dataObjectApplicationID >> 8),
-            p2: UInt8(OpenPGPProtocol.dataObjectApplicationID & 0xFF),
-            data: nil, le: 0
-        )
-        guard status == ManagementProtocol.statusSuccess else {
-            throw YubiKeyCardReaderError.commandFailed(command: "GET DATA (OpenPGP AID)", statusWord: status)
-        }
-        return OpenPGPProtocol.yubiKeySerial(fromApplicationID: aid)
     }
 
     /// Asks the (already selected) OpenPGP applet for the firmware version.

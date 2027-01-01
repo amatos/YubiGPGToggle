@@ -13,10 +13,26 @@
 //  Selecting the OpenPGP applet again does NOT upset scdaemon, so when a key
 //  has OpenPGP enabled we read its serial from the OpenPGP applet instead.
 //
-//  This file only builds and parses bytes; it never talks to hardware.
+//  This file never talks to hardware itself; `readSerial` is given a way to
+//  send commands, so the tests can play the part of the card.
 //
 
 import Foundation
+
+/// Errors raised while reading the serial from the OpenPGP applet.
+nonisolated enum OpenPGPProtocolError: Error, Equatable, CustomStringConvertible {
+    case commandFailed(command: String, statusWord: UInt16)
+    case unreadableSerial
+
+    var description: String {
+        switch self {
+        case let .commandFailed(command, statusWord):
+            return String(format: "%@ failed with status 0x%04X", command, statusWord)
+        case .unreadableSerial:
+            return "OpenPGP card does not have a YubiKey serial number"
+        }
+    }
+}
 
 nonisolated enum OpenPGPProtocol {
 
@@ -35,6 +51,31 @@ nonisolated enum OpenPGPProtocol {
 
     /// Status word returned when the applet does not exist or is disabled.
     static let statusFileNotFound: UInt16 = 0x6A82
+
+    /// Selects the OpenPGP applet and reads the serial from its application ID.
+    /// Returns nil only if the OpenPGP applet is not there (i.e. OpenPGP is disabled).
+    /// Anything else throws, because nil means "safe to select Management".
+    static func readSerial(
+        send: (_ ins: UInt8, _ p1: UInt8, _ p2: UInt8, _ data: Data?) throws -> (sw: UInt16, response: Data)
+    ) throws -> UInt32? {
+        let (selectStatus, _) = try send(ManagementProtocol.instructionSelect, 0x04, 0x00, applicationIDPrefix)
+        if selectStatus == statusFileNotFound {
+            return nil
+        }
+        guard selectStatus == ManagementProtocol.statusSuccess else {
+            throw OpenPGPProtocolError.commandFailed(command: "SELECT OpenPGP", statusWord: selectStatus)
+        }
+        let (status, aid) = try send(
+            instructionGetData, UInt8(dataObjectApplicationID >> 8), UInt8(dataObjectApplicationID & 0xFF), nil
+        )
+        guard status == ManagementProtocol.statusSuccess else {
+            throw OpenPGPProtocolError.commandFailed(command: "GET DATA (OpenPGP AID)", statusWord: status)
+        }
+        guard let serial = yubiKeySerial(fromApplicationID: aid) else {
+            throw OpenPGPProtocolError.unreadableSerial
+        }
+        return serial
+    }
 
     /// Pulls the card serial number out of a full 16-byte OpenPGP application ID.
     ///
