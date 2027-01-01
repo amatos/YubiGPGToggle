@@ -94,18 +94,20 @@ actor YubiKeyCardReader {
     /// Returns every plugged-in YubiKey we can read a serial number from,
     /// along with its model and where it is plugged in, when we can tell.
     ///
-    /// Readers that are not YubiKeys (or that fail for any reason) are skipped,
-    /// and the reason is passed to `onSkip` so it can be logged.
-    func connectedKeys(onSkip: @Sendable (String) -> Void = { _ in }) async throws -> [ConnectedYubiKey] {
+    /// Readers that are not YubiKeys (or that fail twice for any reason) are
+    /// returned in `skipped` along with the error.
+    func connectedKeys() async throws -> (keys: [ConnectedYubiKey], skipped: [(slotName: String, error: any Error)]) {
         guard let manager = TKSmartCardSlotManager.default else {
             throw YubiKeyCardReaderError.smartCardAccessUnavailable
         }
         var keys: [ConnectedYubiKey] = []
+        var skipped: [(slotName: String, error: any Error)] = []
         for slotName in manager.slotNames {
             do {
-                keys.append(try await readKey(slotName: slotName, manager: manager))
+                // Retry: a read can fail just because the key was briefly busy.
+                keys.append(try await retryingOnce { try await readKey(slotName: slotName, manager: manager) })
             } catch {
-                onSkip("Skipped reader \"\(slotName)\": \(error)")
+                skipped.append((slotName, error))
             }
         }
         let usbDevices = USBDeviceScanner.yubiKeys()
@@ -115,7 +117,7 @@ actor YubiKeyCardReader {
                 forSlotName: keys[index].slotName, firmware: keys[index].firmwareVersion, among: usbDevices
             )
         }
-        return keys
+        return (keys, skipped)
     }
 
     /// Opens one reader and works out which YubiKey it is.
@@ -171,7 +173,7 @@ actor YubiKeyCardReader {
 
         // Slot names shift around as keys come and go, so find the slot fresh
         // every time by serial number.
-        let keys = try await connectedKeys()
+        let keys = try await connectedKeys().keys
         guard let key = keys.first(where: { $0.serial == serial }) else {
             throw YubiKeyCardReaderError.keyNotConnected(serial: serial)
         }

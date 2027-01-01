@@ -63,6 +63,26 @@ struct SwitchPolicyTests {
                                       connected: [key(stranger, openPGP: true)]) == .away)
     }
 
+    // MARK: Unreadable keys
+
+    private func canDecide(_ connected: [ObservedKey], unreadable: Bool) -> Bool {
+        SwitchPolicy.canDecide(primaryKeySerial: primary, laptopKeySerial: laptop,
+                               connected: connected, hasUnreadableYubiKey: unreadable)
+    }
+
+    @Test func unreadableKeyBlocksSwitchingWhenItCouldBeThePrimaryKey() {
+        #expect(!canDecide([key(laptop, openPGP: false)], unreadable: true))
+        #expect(!canDecide([], unreadable: true))
+    }
+
+    @Test func unreadableKeyDoesNotMatterWhenPrimaryKeyWasRead() {
+        #expect(canDecide([key(primary, openPGP: true)], unreadable: true))
+    }
+
+    @Test func absentPrimaryKeyMeansAwayWhenEveryKeyWasRead() {
+        #expect(canDecide([key(laptop, openPGP: false)], unreadable: false))
+    }
+
     // MARK: Not configured
 
     @Test func doesNothingUntilBothKeysArePicked() {
