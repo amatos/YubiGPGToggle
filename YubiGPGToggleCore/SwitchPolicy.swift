@@ -18,15 +18,8 @@ nonisolated struct ObservedKey: Equatable, Sendable {
 }
 
 /// One change the app should make.
-nonisolated enum PlannedAction: Equatable, Sendable, CustomStringConvertible {
+nonisolated enum PlannedAction: Equatable, Sendable {
     case setOpenPGP(serial: UInt32, enabled: Bool)
-
-    var description: String {
-        switch self {
-        case let .setOpenPGP(serial, enabled):
-            return "\(enabled ? "Enable" : "Disable") OpenPGP on \(serial)"
-        }
-    }
 }
 
 /// Where the app thinks you are, based on the primary key.

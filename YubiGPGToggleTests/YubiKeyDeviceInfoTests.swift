@@ -62,9 +62,7 @@ struct YubiKeyDeviceInfoTests {
     }
 
     @Test func firmwareVersionMatchesUSBBcdDevice() {
-        // bcdDevice values seen in `ioreg -p IOUSB -l` for the two real keys.
-        #expect(FirmwareVersion(bcdDevice: 0x0543) == FirmwareVersion(5, 4, 3))
-        #expect(FirmwareVersion(bcdDevice: 1393) == FirmwareVersion(5, 7, 1))
+        // bcdDevice value seen in `ioreg -p IOUSB -l` for a real key.
         #expect(FirmwareVersion(5, 7, 1).bcdDevice == 0x0571)
         #expect(FirmwareVersion(5, 7, 1).description == "5.7.1")
     }

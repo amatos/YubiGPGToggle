@@ -40,8 +40,8 @@ nonisolated struct ConnectedYubiKey: Equatable, Sendable, Identifiable {
     var isOpenPGPEnabled: Bool
     /// Read over the smart card, so it is known for every key.
     var firmwareVersion: FirmwareVersion?
-    /// The model. Only known if we have read the key's Management applet in
-    /// this session, which we only do while its OpenPGP is off.
+    /// The model. The reader only knows it while the key's OpenPGP is off;
+    /// KeySwitcher fills in the saved one otherwise.
     var deviceInfo: YubiKeyDeviceInfo?
     /// Where it is plugged in, or nil if we could not tell.
     var connection: USBConnection?
@@ -55,8 +55,6 @@ nonisolated enum YubiKeyCardReaderError: Error, CustomStringConvertible {
     case keyNotConnected(serial: UInt32)
     case couldNotOpenCard(slotName: String)
     case commandFailed(command: String, statusWord: UInt16)
-    case configLocked(serial: UInt32)
-    case wouldDisableSmartCardInterface(serial: UInt32)
     case notAYubiKey(slotName: String)
 
     var description: String {
@@ -69,10 +67,6 @@ nonisolated enum YubiKeyCardReaderError: Error, CustomStringConvertible {
             return "Could not open a session with \"\(slotName)\""
         case let .commandFailed(command, statusWord):
             return String(format: "%@ failed with status 0x%04X", command, statusWord)
-        case let .configLocked(serial):
-            return "YubiKey \(serial) has a configuration lock code; this app cannot change it"
-        case let .wouldDisableSmartCardInterface(serial):
-            return "Refusing to change \(serial): it would turn off every smart card app, and the key would become unreachable"
         case let .notAYubiKey(slotName):
             return "\"\(slotName)\" does not look like a YubiKey with a serial number"
         }
@@ -85,10 +79,6 @@ nonisolated enum YubiKeyCardReaderError: Error, CustomStringConvertible {
 /// overlapping: a second one can start while the first is awaiting.
 /// `KeySwitcher.isChecking` is what keeps hardware access one at a time.
 actor YubiKeyCardReader {
-
-    /// Models learned from the Management applet, by serial, so we can still
-    /// say what a key is after its OpenPGP has been turned on.
-    private var deviceInfoBySerial: [UInt32: YubiKeyDeviceInfo] = [:]
 
     // MARK: - Reading
 
@@ -113,7 +103,6 @@ actor YubiKeyCardReader {
         }
         let usbDevices = USBDeviceScanner.yubiKeys()
         for index in keys.indices {
-            keys[index].deviceInfo = deviceInfoBySerial[keys[index].serial]
             keys[index].connection = USBConnectionMatcher.connection(
                 forSlotName: keys[index].slotName, firmware: keys[index].firmwareVersion, among: usbDevices
             )
@@ -130,9 +119,9 @@ actor YubiKeyCardReader {
     /// Step 2: if the OpenPGP applet is missing, OpenPGP is OFF, so gpg cannot
     ///         be using this key. Only then is it safe to ask the Management
     ///         applet for the serial number. It also tells us the model,
-    ///         which we remember for when OpenPGP is back on.
+    ///         which KeySwitcher saves for when OpenPGP is back on.
     private func readKey(slotName: String, manager: TKSmartCardSlotManager) async throws -> ConnectedYubiKey {
-        let key = try await withCardSession(slotName: slotName, manager: manager) { card in
+        try await withCardSession(slotName: slotName, manager: manager) { card in
             // Step 1
             let openPGPSerial = try OpenPGPProtocol.readSerial { ins, p1, p2, data in
                 try card.send(ins: ins, p1: p1, p2: p2, data: data, le: 0)
@@ -154,10 +143,6 @@ actor YubiKeyCardReader {
                 firmwareVersion: config.firmwareVersion, deviceInfo: config.deviceInfo
             )
         }
-        if let info = key.deviceInfo {
-            deviceInfoBySerial[key.serial] = info
-        }
-        return key
     }
 
     // MARK: - Writing
@@ -169,7 +154,6 @@ actor YubiKeyCardReader {
     /// for a second or two), which is normal and is also what `ykman` does.
     ///
     /// - Returns: `false` if the key was already in the requested state (nothing written).
-    @discardableResult
     func setOpenPGP(enabled: Bool, serial: UInt32) async throws -> Bool {
         guard let manager = TKSmartCardSlotManager.default else {
             throw YubiKeyCardReaderError.smartCardAccessUnavailable
@@ -185,12 +169,6 @@ actor YubiKeyCardReader {
             return false
         }
 
-        // We read the Management config below anyway, so remember the model.
-        var learnedInfo: YubiKeyDeviceInfo?
-        defer {
-            if let learnedInfo { deviceInfoBySerial[serial] = learnedInfo }
-        }
-
         return try await withCardSession(slotName: key.slotName, manager: manager) { card in
             // Selecting Management here is fine even if gpg is using this key:
             // we are about to change it and reboot it anyway.
@@ -201,27 +179,12 @@ actor YubiKeyCardReader {
                 // The slot now holds a different key (replugged in between). Try again later.
                 throw YubiKeyCardReaderError.keyNotConnected(serial: serial)
             }
-            learnedInfo = config.deviceInfo
             if config.isOpenPGPEnabled == enabled {
                 return false
             }
-            if config.isConfigLocked {
-                throw YubiKeyCardReaderError.configLocked(serial: serial)
-            }
 
-            var newEnabled = config.usbEnabled
-            if enabled {
-                newEnabled.insert(.openPGP)
-            } else {
-                newEnabled.remove(.openPGP)
-            }
-            // Safety net: never leave the key with no smart card apps at all,
-            // or we could never talk to it again to turn OpenPGP back on.
-            if newEnabled.isDisjoint(with: .smartCardApplications) {
-                throw YubiKeyCardReaderError.wouldDisableSmartCardInterface(serial: serial)
-            }
-
-            let payload = try ManagementProtocol.writeUSBEnabledPayload(newEnabled, reboot: true)
+            let newEnabled = try ManagementProtocol.usbEnabled(settingOpenPGP: enabled, in: config)
+            let payload = ManagementProtocol.writeUSBEnabledPayload(newEnabled)
             let (statusWord, _) = try card.send(
                 ins: ManagementProtocol.instructionWriteConfig, p1: 0, p2: 0, data: payload, le: nil
             )

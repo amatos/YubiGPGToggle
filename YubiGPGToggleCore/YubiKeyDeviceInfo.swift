@@ -12,7 +12,7 @@
 import Foundation
 
 /// A YubiKey firmware version, e.g. 5.7.1.
-nonisolated struct FirmwareVersion: Comparable, Hashable, Codable, Sendable, CustomStringConvertible {
+nonisolated struct FirmwareVersion: Hashable, Codable, Sendable, CustomStringConvertible {
     var major: UInt8
     var minor: UInt8
     var patch: UInt8
@@ -23,23 +23,14 @@ nonisolated struct FirmwareVersion: Comparable, Hashable, Codable, Sendable, Cus
         self.patch = patch
     }
 
-    /// Reads the USB `bcdDevice` value, which YubiKeys set to their firmware
-    /// version one digit per nibble: 0x0571 means 5.7.1.
-    init(bcdDevice: UInt16) {
-        self.init(UInt8(bcdDevice >> 8), UInt8((bcdDevice >> 4) & 0x0F), UInt8(bcdDevice & 0x0F))
-    }
-
-    /// The same version as USB `bcdDevice` would show it.
+    /// The same version as USB `bcdDevice` would show it, one digit per
+    /// nibble: 5.7.1 is 0x0571.
     /// Only meaningful when minor and patch are below 16.
     var bcdDevice: UInt16 {
         UInt16(major) << 8 | UInt16(minor & 0x0F) << 4 | UInt16(patch & 0x0F)
     }
 
     var description: String { "\(major).\(minor).\(patch)" }
-
-    static func < (lhs: FirmwareVersion, rhs: FirmwareVersion) -> Bool {
-        (lhs.major, lhs.minor, lhs.patch) < (rhs.major, rhs.minor, rhs.patch)
-    }
 }
 
 /// The physical shape of a YubiKey, as the FORM_FACTOR byte of the
