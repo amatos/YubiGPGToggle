@@ -122,7 +122,9 @@ Needs Xcode 27 and an Apple Development certificate for the project's team, beca
 xcrun notarytool store-credentials YubiGPGToggle
 ```
 
-Before a release, raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project.
+Before a release, raise `MARKETING_VERSION` in the Xcode project. The build number is set for you.
+
+Every `make` command that builds the app sets the build number to the number of commits (`git rev-list --count HEAD`). The About window shows it with the short commit hash, for example "Version 0.9 (48) · 963a41f". `-dirty` after the hash means the build included changes or new files that were not committed. Builds started in Xcode use the fixed number in the project file and show no hash.
 
 ## Tests
 

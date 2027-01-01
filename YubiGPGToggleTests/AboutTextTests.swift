@@ -65,6 +65,14 @@ struct AboutTextTests {
         }
     }
 
+    @Test func versionLineShowsTheCommit() {
+        #expect(AboutText.versionLine(version: "0.3", build: "46", commit: "cbe5706") == "Version 0.3 (46) · cbe5706")
+    }
+
+    @Test func versionLineLeavesOutAMissingCommit() {
+        #expect(AboutText.versionLine(version: "0.3", build: "12", commit: "") == "Version 0.3 (12)")
+    }
+
     @Test func purposeIsNotEmpty() {
         #expect(!AboutText.purpose.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }

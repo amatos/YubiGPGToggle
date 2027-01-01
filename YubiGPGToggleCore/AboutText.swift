@@ -3,7 +3,7 @@
 //  YubiGPG Toggle
 //
 //  The text shown in the About window (AboutView.swift): what the app is for,
-//  the copyright line, and the license.
+//  the version line, the copyright line, and the license.
 //
 //  The license is not copied here: it is read at run time from the LICENSE
 //  file at the repository root, which the app bundles as a resource through
@@ -28,6 +28,13 @@ enum AboutText {
     static let licenseColumns = 80
 
     static let copyright = "Copyright © 2026 Alberth Matos. Released under the MIT License."
+
+    /// The version line. `commit` is empty in builds started from Xcode, which
+    /// do not go through the Makefile, and is then left out.
+    static func versionLine(version: String, build: String, commit: String) -> String {
+        let line = "Version \(version) (\(build))"
+        return commit.isEmpty ? line : "\(line) · \(commit)"
+    }
 
     /// The license text, read from the LICENSE resource in `bundle`.
     static func license(in bundle: Bundle = .main) -> String {
