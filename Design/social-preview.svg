@@ -1,0 +1,16 @@
+<!-- Source of site/social-preview.png. Render it in a browser at 1200x630. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2B3A67"/>
+      <stop offset="1" stop-color="#0E1530"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <image href="AppIcon.svg" x="50" y="115" width="400" height="400"/>
+  <g font-family="system-ui, sans-serif" fill="#fff">
+    <text x="480" y="285" font-size="84" font-weight="700">YubiGPG Toggle</text>
+    <text x="482" y="360" font-size="42" fill="#C9D4F7">Two YubiKeys, one active.</text>
+    <text x="482" y="415" font-size="42" fill="#C9D4F7">It switches by itself.</text>
+  </g>
+</svg>
