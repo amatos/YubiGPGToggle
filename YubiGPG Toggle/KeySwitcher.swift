@@ -153,11 +153,11 @@ final class KeySwitcher {
     ///   preview never touches real hardware.
     init(startMonitoring: Bool = true) {
         // Load saved settings. (didSet does not run during init, which is what we want.)
-        primaryKeySerial = Self.loadSerial(forKey: DefaultsKey.primaryKeySerial, from: .standard)
-        laptopKeySerial = Self.loadSerial(forKey: DefaultsKey.laptopKeySerial, from: .standard)
+        primaryKeySerial = UserDefaults.standard.serial(forKey: DefaultsKey.primaryKeySerial)
+        laptopKeySerial = UserDefaults.standard.serial(forKey: DefaultsKey.laptopKeySerial)
         // Automatic switching defaults to ON the first time the app runs.
         isAutomaticSwitchingEnabled = UserDefaults.standard.object(forKey: DefaultsKey.automaticSwitching) as? Bool ?? true
-        knownSerials = (UserDefaults.standard.array(forKey: DefaultsKey.knownSerials) as? [Int] ?? []).map { UInt32($0) }
+        knownSerials = UserDefaults.standard.serials(forKey: DefaultsKey.knownSerials)
         knownDeviceInfo = Self.loadDeviceInfo(from: .standard)
 
         if startMonitoring {
@@ -314,7 +314,7 @@ final class KeySwitcher {
     /// Turns OpenPGP on or off by hand. Only offered while automatic switching
     /// is paused; otherwise the next check would immediately undo it.
     func manuallySetOpenPGP(serial: UInt32, enabled: Bool) {
-        Task {
+        startIfIdle(self, \.isChecking) { [self] in
             log("Manual: \(enabled ? "enable" : "disable") OpenPGP on \(serial)")
             await perform(.setOpenPGP(serial: serial, enabled: enabled))
             scheduleCheck(reason: "manual change")
@@ -330,11 +330,14 @@ final class KeySwitcher {
             } else {
                 try SMAppService.mainApp.unregister()
             }
-            log("Launch at login \(enabled ? "on" : "off")")
         } catch {
             log("Could not change launch at login: \(error)", isError: true)
         }
-        isLaunchAtLoginEnabled = SMAppService.mainApp.status == .enabled
+        let status = SMAppService.mainApp.status
+        isLaunchAtLoginEnabled = status == .enabled
+        if let message = launchAtLoginMessage(requested: enabled, status: status) {
+            log(message, isError: status == .requiresApproval)
+        }
     }
 
     // MARK: - Helpers
@@ -389,10 +392,6 @@ final class KeySwitcher {
         } else {
             defaults.removeObject(forKey: key)
         }
-    }
-
-    private static func loadSerial(forKey key: String, from defaults: UserDefaults) -> UInt32? {
-        (defaults.object(forKey: key) as? Int).map { UInt32($0) }
     }
 
     static func describe(_ location: Location) -> String {

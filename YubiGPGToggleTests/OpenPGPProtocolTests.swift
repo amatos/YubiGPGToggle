@@ -32,6 +32,45 @@ struct OpenPGPProtocolTests {
     }
 }
 
+/// nil means "OpenPGP is off, safe to select Management", so every other
+/// failure has to throw. Otherwise gpg can get stuck on "Card error".
+struct OpenPGPReadSerialTests {
+
+    /// Plays a card that answers SELECT and GET DATA with the given replies.
+    private func readSerial(select: UInt16, getData: UInt16 = 0x9000, aid: String = "") throws -> UInt32? {
+        try OpenPGPProtocol.readSerial { ins, _, _, _ in
+            ins == ManagementProtocol.instructionSelect ? (select, Data()) : (getData, hexData(aid))
+        }
+    }
+
+    @Test func returnsSerialWhenOpenPGPIsOn() throws {
+        #expect(try readSerial(select: 0x9000, aid: "d2760001240103040006321460720000") == 32_146_072)
+    }
+
+    @Test func appletNotFoundMeansOpenPGPIsOff() throws {
+        #expect(try readSerial(select: 0x6A82) == nil)
+    }
+
+    @Test(arguments: [0x6285, 0x6982, 0x6F00] as [UInt16])
+    func otherSelectErrorsThrow(status: UInt16) {
+        #expect(throws: OpenPGPProtocolError.commandFailed(command: "SELECT OpenPGP", statusWord: status)) {
+            try readSerial(select: status)
+        }
+    }
+
+    @Test func failedGetDataThrows() {
+        #expect(throws: OpenPGPProtocolError.commandFailed(command: "GET DATA (OpenPGP AID)", statusWord: 0x6A82)) {
+            try readSerial(select: 0x9000, getData: 0x6A82)
+        }
+    }
+
+    @Test func serialFromAnotherMakerThrows() {
+        #expect(throws: OpenPGPProtocolError.unreadableSerial) {
+            try readSerial(select: 0x9000, aid: "d2760001240103040005321460720000")
+        }
+    }
+}
+
 struct OpenPGPFirmwareVersionTests {
 
     @Test func parsesBCDVersion() {
