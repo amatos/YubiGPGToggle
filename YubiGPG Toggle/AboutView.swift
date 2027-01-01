@@ -76,14 +76,10 @@ struct AboutView: View {
                 licenseBox(sparkleLicense, height: 60)
             }
 
-            GroupBox("Trademarks") {
-                Text(AboutText.trademarks)
-                    .font(.caption)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(width: Self.licenseTextWidth, alignment: .leading)
-                    .padding(4)
-                    .frame(width: Self.licenseBoxWidth)
-            }
+            Text(AboutText.trademarks)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: Self.licenseBoxWidth)
 
             Text(AboutText.copyright)
                 .font(.caption)
