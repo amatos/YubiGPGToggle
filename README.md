@@ -91,7 +91,7 @@ In the main window, each plugged-in key shows its model, firmware and where it i
 
 - **"configuration lock code"**: the key was locked with `ykman config set-lock-code`. The app won't change a locked key.
 - **"would turn off every smart card app"**: a safety net. The app talks to keys through the smart card interface, so it refuses any change that would leave a key with no smart card apps, because the key would then be unreachable.
-- **Settings**: stored in the app's sandbox container. To reset, pick "Not set" in the Settings window.
+- **Settings**: stored in the app's sandbox container. Picking "Not set" in the Settings window clears only that key choice; the app still remembers the serial number and model of every key it has seen. To erase everything, quit the app and remove `~/Library/Containers/cc.matos.YubiGPGToggle`.
 
 ## Privacy
 
