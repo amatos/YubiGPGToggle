@@ -96,7 +96,7 @@ In the main window, each plugged-in key shows its model, firmware and where it i
 - **"would turn off every smart card app"**: a safety net. The app talks to keys through the smart card interface, so it refuses any change that would leave a key with no smart card apps, because the key would then be unreachable.
 - **"Launch at login needs your approval"**: macOS is waiting for you to allow the app in System Settings > General > Login Items. The switch stays off until you do.
 - **"SELECT OpenPGP failed" or "does not have a YubiKey serial number"**: the key gave an unexpected answer, so the app can't tell whether gpg is using it. It leaves that key alone instead of risking a `Card error`. Use "Check now" to try again.
-- **"the unreadable YubiKey could be the primary key"**: a plugged-in key can't be read and the primary key wasn't found, so the app can't tell whether you are away, and changes nothing. If that key is not your primary key, unplug it. A key that answers but reports no serial number doesn't block switching, because it can't be picked as the primary key.
+- **"the unreadable YubiKey could be the primary key"**: a plugged-in key can't be read and the primary key wasn't found, so the app can't tell whether you are away, and changes nothing. If that key is not your primary key, unplug it. A key whose OpenPGP is off and that reports no serial number doesn't block switching, because it can't be picked as the primary key.
 - **Settings**: stored in the app's sandbox container. Picking "Not set" in the Settings window clears only that key choice; the app still remembers the serial number and model of every key it has seen. To erase everything, quit the app and remove `~/Library/Containers/cc.matos.YubiGPGToggle`.
 
 ## Privacy
