@@ -38,7 +38,6 @@ struct ManagementProtocolTests {
         let config = try ManagementProtocol.parseReadConfigResponse(yubiKey5Nano)
         #expect(config.serial == 13_125_942)
         #expect(config.usbEnabled.rawValue == 0x033B)
-        #expect(config.usbSupported?.rawValue == 0x033F)
         #expect(config.isOpenPGPEnabled)
         #expect(!config.isConfigLocked)
     }
@@ -91,28 +90,43 @@ struct ManagementProtocolTests {
         }
     }
 
-    @Test func buildsSameWritePayloadAsYkman() throws {
+    @Test func buildsSameWritePayloadAsYkman() {
         // `ykman config usb --disable openpgp` on a key with 0x033F enabled sends:
         //   06            total length
         //   03 02 03 37   USB_ENABLED = 0x0337
         //   0c 00         REBOOT
         var enabled = YubiKeyCapability(rawValue: 0x033F)
         enabled.remove(.openPGP)
-        let payload = try ManagementProtocol.writeUSBEnabledPayload(enabled)
+        let payload = ManagementProtocol.writeUSBEnabledPayload(enabled)
         #expect(payload == hexData("06030203370c00"))
     }
 
-    @Test func buildsWritePayloadWithoutReboot() throws {
-        let payload = try ManagementProtocol.writeUSBEnabledPayload(YubiKeyCapability(rawValue: 0x033F), reboot: false)
-        #expect(payload == hexData("040302033f"))
+    // MARK: Safety checks before writing
+
+    private func config(_ usbEnabled: YubiKeyCapability, locked: Bool = false) -> YubiKeyDeviceConfig {
+        YubiKeyDeviceConfig(usbEnabled: usbEnabled, isConfigLocked: locked)
     }
 
-    @Test func smartCardApplicationsSetIncludesOpenPGP() {
-        #expect(YubiKeyCapability.smartCardApplications.contains(.openPGP))
-        // Turning off just OpenPGP on a typical key still leaves PIV/OATH, so the
-        // key stays reachable.
-        var enabled = YubiKeyCapability(rawValue: 0x033F)
-        enabled.remove(.openPGP)
-        #expect(!enabled.isDisjoint(with: .smartCardApplications))
+    @Test(arguments: [true, false])
+    func refusesToChangeLockedKey(enabled: Bool) {
+        #expect(throws: ManagementProtocolError.configLocked) {
+            try ManagementProtocol.usbEnabled(
+                settingOpenPGP: enabled, in: config(YubiKeyCapability(rawValue: 0x033F), locked: true)
+            )
+        }
+    }
+
+    @Test(arguments: [YubiKeyCapability.openPGP, [.openPGP, .otp, .u2f, .fido2]])
+    func refusesToTurnOffTheLastSmartCardApplication(usbEnabled: YubiKeyCapability) {
+        #expect(throws: ManagementProtocolError.wouldDisableSmartCardInterface) {
+            try ManagementProtocol.usbEnabled(settingOpenPGP: false, in: config(usbEnabled))
+        }
+    }
+
+    @Test func changesOnlyTheOpenPGPBitOnNormalKey() throws {
+        let on = YubiKeyCapability(rawValue: 0x033F)
+        let off = YubiKeyCapability(rawValue: 0x0337)
+        #expect(try ManagementProtocol.usbEnabled(settingOpenPGP: false, in: config(on)) == off)
+        #expect(try ManagementProtocol.usbEnabled(settingOpenPGP: true, in: config(off)) == on)
     }
 }

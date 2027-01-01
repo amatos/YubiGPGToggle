@@ -15,13 +15,14 @@
 
 import Foundation
 
-/// Errors raised while parsing YubiKey responses.
+/// Errors raised while parsing YubiKey responses, or when a change is refused.
 nonisolated enum ManagementProtocolError: Error, Equatable, CustomStringConvertible {
     case responseTooShort
     case lengthMismatch(declared: Int, actual: Int)
     case truncatedTLV(atOffset: Int)
     case missingTag(UInt8)
-    case payloadTooLong
+    case configLocked
+    case wouldDisableSmartCardInterface
 
     var description: String {
         switch self {
@@ -33,8 +34,10 @@ nonisolated enum ManagementProtocolError: Error, Equatable, CustomStringConverti
             return "YubiKey config response is cut off at byte \(offset)"
         case let .missingTag(tag):
             return String(format: "YubiKey config response has no tag 0x%02X", tag)
-        case .payloadTooLong:
-            return "Config to write is longer than 255 bytes"
+        case .configLocked:
+            return "The key has a configuration lock code; this app cannot change it"
+        case .wouldDisableSmartCardInterface:
+            return "Refused: it would turn off every smart card app, and the key would become unreachable"
         }
     }
 }
@@ -45,8 +48,6 @@ nonisolated struct YubiKeyDeviceConfig: Equatable, Sendable {
     var serial: UInt32?
     /// The applications currently turned on over USB.
     var usbEnabled: YubiKeyCapability
-    /// The applications this model supports over USB.
-    var usbSupported: YubiKeyCapability?
     /// True when someone has set a configuration lock code with
     /// `ykman config set-lock-code`. We cannot change a locked key.
     var isConfigLocked: Bool
@@ -91,7 +92,6 @@ nonisolated enum ManagementProtocol {
 
     /// Each config field is sent as Tag-Length-Value. These are the tags.
     enum Tag {
-        static let usbSupported: UInt8 = 0x01
         static let serial: UInt8 = 0x02
         static let usbEnabled: UInt8 = 0x03
         static let formFactor: UInt8 = 0x04
@@ -149,9 +149,6 @@ nonisolated enum ManagementProtocol {
         return YubiKeyDeviceConfig(
             serial: tags[Tag.serial].map { UInt32(truncatingIfNeeded: bigEndianInteger($0)) },
             usbEnabled: YubiKeyCapability(rawValue: UInt16(truncatingIfNeeded: bigEndianInteger(enabledBytes))),
-            usbSupported: tags[Tag.usbSupported].map {
-                YubiKeyCapability(rawValue: UInt16(truncatingIfNeeded: bigEndianInteger($0)))
-            },
             // yubikit treats exactly 0x01 as "locked".
             isConfigLocked: tags[Tag.configLock] == Data([0x01]),
             formFactor: tags[Tag.formFactor].flatMap(\.first).map(YubiKeyFormFactor.init(rawValue:)),
@@ -172,18 +169,37 @@ nonisolated enum ManagementProtocol {
 
     // MARK: - Building
 
+    /// Works out which applications to enable so that OpenPGP is on or off and
+    /// the rest stay as they are. Throws if the key must not be changed.
+    static func usbEnabled(settingOpenPGP enabled: Bool, in config: YubiKeyDeviceConfig) throws -> YubiKeyCapability {
+        if config.isConfigLocked {
+            throw ManagementProtocolError.configLocked
+        }
+
+        var newEnabled = config.usbEnabled
+        if enabled {
+            newEnabled.insert(.openPGP)
+        } else {
+            newEnabled.remove(.openPGP)
+        }
+        // Safety net: never leave the key with no smart card apps at all,
+        // or we could never talk to it again to turn OpenPGP back on.
+        if newEnabled.isDisjoint(with: .smartCardApplications) {
+            throw ManagementProtocolError.wouldDisableSmartCardInterface
+        }
+        return newEnabled
+    }
+
     /// Builds the data for WRITE CONFIG that sets which applications are
     /// enabled over USB, then reboots the key so the change takes effect.
     ///
     /// Layout: [total length] [0x03, 0x02, hi, lo] [0x0C, 0x00]
     /// This is what `ykman config usb --disable openpgp` sends.
-    static func writeUSBEnabledPayload(_ enabled: YubiKeyCapability, reboot: Bool = true) throws -> Data {
-        var tlvs = Data()
-        tlvs.append(contentsOf: [Tag.usbEnabled, 0x02, UInt8(enabled.rawValue >> 8), UInt8(enabled.rawValue & 0xFF)])
-        if reboot {
-            tlvs.append(contentsOf: [Tag.reboot, 0x00])
-        }
-        guard tlvs.count <= 0xFF else { throw ManagementProtocolError.payloadTooLong }
-        return Data([UInt8(tlvs.count)]) + tlvs
+    static func writeUSBEnabledPayload(_ enabled: YubiKeyCapability) -> Data {
+        let tlvs = [
+            Tag.usbEnabled, 0x02, UInt8(enabled.rawValue >> 8), UInt8(enabled.rawValue & 0xFF),
+            Tag.reboot, 0x00,
+        ]
+        return Data([UInt8(tlvs.count)] + tlvs)
     }
 }

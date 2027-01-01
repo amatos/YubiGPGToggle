@@ -28,7 +28,7 @@ Menu bar icon: upright key = at desk, sideways key = away, key with a question m
 | `YubiGPGToggleCore/LaunchAtLogin.swift` | The message shown after **Launch at login** is switched. |
 | `YubiGPG Toggle/KeySwitcher.swift` | Watches for keys coming and going and for wake from sleep, waits 3 s for things to settle, then applies the rules. |
 | `YubiGPG Toggle/YubiKeyCardReader.swift` | The only code that talks to hardware (Apple's CryptoTokenKit). |
-| `YubiGPGToggleCore/ManagementProtocol.swift` | Bytes for the YubiKey Management applet, the same protocol `ykman config usb` uses. |
+| `YubiGPGToggleCore/ManagementProtocol.swift` | Bytes for the YubiKey Management applet, the same protocol `ykman config usb` uses. Also refuses unsafe changes: a locked key, or one that would be left with no smart card apps. |
 | `YubiGPGToggleCore/OpenPGPProtocol.swift` | Reads a key's serial without upsetting gpg (see below). |
 | `YubiGPG Toggle/USBDeviceScanner.swift` | Reads the USB device tree (like `ioreg -p IOUSB`) to see whether each key is in the Mac or on a hub/dock. |
 | `YubiGPGToggleCore/USBConnection.swift` | Matches smart card readers to USB devices by firmware version. |
@@ -86,7 +86,7 @@ Each line ends with the card serial (`...0006<serial>0000`) holding that key.
 
 In the main window, each plugged-in key shows its model, firmware and where it is plugged in, e.g. `YubiKey 5C Nano · fw 5.7.1 · In the Mac`.
 
-- **Model shows just "YubiKey"**: the model comes from the Management applet, which the app only reads while that key's OpenPGP is off (see the gotcha above). It is remembered once learned, so it fills in after the app first switches that key, or after you pause automatic switching and toggle it by hand once.
+- **Model shows just "YubiKey"**: the model comes from the Management applet, which the app only reads while that key's OpenPGP is off (see the gotcha above). It is remembered once learned, so it fills in after the app first switches that key, or after you pause automatic switching and toggle it by hand once. A locked key that always has OpenPGP on never fills in, because the app can't switch it.
 - **"Port unknown"**: the app matches readers to USB devices by firmware version, because both keys have the same USB name. Two keys with the same firmware, plugged in different places, can't be told apart.
 - **"In a USB port"**: plugged in without a hub, but not into a port the app recognises as the Mac's own (e.g. a Thunderbolt dock's own controller, or an Intel Mac).
 
