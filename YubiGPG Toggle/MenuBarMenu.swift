@@ -10,11 +10,21 @@ import SwiftUI
 
 struct MenuBarMenu: View {
     @Bindable var switcher: KeySwitcher
+    let updater: AppUpdater
 
     /// SwiftUI's way to open a window declared in YubiGPGToggleApp.
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        // Only while Sparkle is offering an update.
+        if let version = updater.availableVersion {
+            Button("Update Available: \(version)…") {
+                updater.checkForUpdates()
+            }
+
+            Divider()
+        }
+
         // Plain text in a menu shows as a greyed-out, non-clickable line.
         Text(KeySwitcher.describe(switcher.location))
         if !switcher.isAutomaticSwitchingEnabled {
@@ -34,6 +44,15 @@ struct MenuBarMenu: View {
         Button("About YubiGPG Toggle") {
             openWindow(id: YubiGPGToggleApp.aboutWindowID)
             NSApplication.shared.activate()
+        }
+        Button("Privacy Policy") {
+            openWindow(id: YubiGPGToggleApp.privacyWindowID)
+            NSApplication.shared.activate()
+        }
+        // shortcut: a click does nothing while an automatic check is downloading;
+        // grey the item out with Sparkle's `canCheckForUpdates` if that confuses anyone.
+        Button("Check for Updates…") {
+            updater.checkForUpdates()
         }
         Button("Settings…") {
             openWindow(id: YubiGPGToggleApp.mainWindowID)

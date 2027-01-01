@@ -3,7 +3,7 @@
 //  YubiGPG Toggle
 //
 //  The text shown in the About window (AboutView.swift): what the app is for,
-//  the copyright line, and the license.
+//  the copyright line, the license, third-party software and trademarks.
 //
 //  The license is not copied here: it is read at run time from the LICENSE
 //  file at the repository root, which the app bundles as a resource through
@@ -29,16 +29,45 @@ enum AboutText {
 
     static let copyright = "Copyright © 2026 Alberth Matos. Released under the MIT License."
 
+    /// Markdown, so that Sparkle's name is a link.
+    static let thirdPartySoftware = "YubiGPG Toggle uses [Sparkle](https://sparkle-project.org) to update itself. Sparkle's license:"
+
+    static let trademarks = """
+        Other product and company names mentioned in YubiGPG Toggle may be trademarks \
+        of their respective owners. YubiGPG Toggle is an independent app, with no \
+        affiliation with or endorsement from them.
+        """
+
     /// The license text, read from the LICENSE resource in `bundle`.
     static func license(in bundle: Bundle = .main) -> String {
-        guard let url = bundle.url(forResource: "LICENSE", withExtension: nil),
+        text(ofResource: "LICENSE", in: bundle) ?? missingLicense
+    }
+
+    /// Sparkle's license text, read from the Sparkle-LICENSE resource in `bundle`.
+    static func sparkleLicense(in bundle: Bundle = .main) -> String {
+        text(ofResource: "Sparkle-LICENSE", in: bundle) ?? missingSparkleLicense
+    }
+
+    /// The privacy policy (Markdown), read from the PRIVACY.md resource in `bundle`.
+    static func privacyPolicy(in bundle: Bundle = .main) -> String {
+        text(ofResource: "PRIVACY.md", in: bundle) ?? missingPrivacyPolicy
+    }
+
+    private static func text(ofResource name: String, in bundle: Bundle) -> String? {
+        guard let url = bundle.url(forResource: name, withExtension: nil),
               let text = try? String(contentsOf: url, encoding: .utf8)
         else {
-            return missingLicense
+            return nil
         }
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Shown in place of the license if the LICENSE resource is missing.
     static let missingLicense = "The license file is missing from this copy of the app. YubiGPG Toggle is released under the MIT License."
+
+    /// Shown in place of the privacy policy if the PRIVACY.md resource is missing.
+    static let missingPrivacyPolicy = "The privacy policy is missing from this copy of the app. Read it at <https://github.com/amatos/YubiGPGToggle/blob/main/PRIVACY.md>."
+
+    /// Shown in place of Sparkle's license if the Sparkle-LICENSE resource is missing.
+    static let missingSparkleLicense = "Sparkle's license file is missing from this copy of the app. Read it at https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE."
 }
