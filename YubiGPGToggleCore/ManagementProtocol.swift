@@ -21,6 +21,7 @@ nonisolated enum ManagementProtocolError: Error, Equatable, CustomStringConverti
     case lengthMismatch(declared: Int, actual: Int)
     case truncatedTLV(atOffset: Int)
     case missingTag(UInt8)
+    case noSerialNumber
     case configLocked
     case wouldDisableSmartCardInterface
 
@@ -34,6 +35,8 @@ nonisolated enum ManagementProtocolError: Error, Equatable, CustomStringConverti
             return "YubiKey config response is cut off at byte \(offset)"
         case let .missingTag(tag):
             return String(format: "YubiKey config response has no tag 0x%02X", tag)
+        case .noSerialNumber:
+            return "The key does not report a serial number, so this app cannot use it"
         case .configLocked:
             return "The key has a configuration lock code; this app cannot change it"
         case .wouldDisableSmartCardInterface:

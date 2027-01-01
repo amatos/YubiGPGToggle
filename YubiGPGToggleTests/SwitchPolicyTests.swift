@@ -75,6 +75,15 @@ struct SwitchPolicyTests {
         #expect(!canDecide([], unreadable: true))
     }
 
+    @Test func keyWithoutSerialNumberCannotBeThePrimaryKey() {
+        #expect(!SwitchPolicy.couldBePrimaryKey(afterReadError: ManagementProtocolError.noSerialNumber))
+    }
+
+    @Test func keyThatFailsForAnotherReasonCouldBeThePrimaryKey() {
+        #expect(SwitchPolicy.couldBePrimaryKey(afterReadError: ManagementProtocolError.responseTooShort))
+        #expect(SwitchPolicy.couldBePrimaryKey(afterReadError: OpenPGPProtocolError.unreadableSerial))
+    }
+
     @Test func unreadableKeyDoesNotMatterWhenPrimaryKeyWasRead() {
         #expect(canDecide([key(primary, openPGP: true)], unreadable: true))
     }

@@ -42,6 +42,12 @@ nonisolated enum SwitchPolicy {
         return connected.contains(where: { $0.serial == primary }) ? .atDesk : .away
     }
 
+    /// Whether a YubiKey that failed to read with `error` might be the primary key.
+    /// A key that answers but reports no serial number can never be picked as one.
+    static func couldBePrimaryKey(afterReadError error: any Error) -> Bool {
+        error as? ManagementProtocolError != .noSerialNumber
+    }
+
     /// Whether the keys we could read are enough to know where you are.
     /// "Away" means the primary key is missing, and a plugged-in YubiKey that
     /// we could not read might be that key.
