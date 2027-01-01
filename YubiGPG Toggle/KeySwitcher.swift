@@ -325,11 +325,9 @@ final class KeySwitcher {
     /// Turns OpenPGP on or off by hand. Only offered while automatic switching
     /// is paused; otherwise the next check would immediately undo it.
     func manuallySetOpenPGP(serial: UInt32, enabled: Bool) {
-        let change = startIfIdle(self, \.isChecking) { [self] in
+        let change = startIfIdle(self, \.isChecking, settleDelay: Self.settleDelay) { [self] in
             log("Manual: \(enabled ? "enable" : "disable") OpenPGP on \(serial)")
             await perform(.setOpenPGP(serial: serial, enabled: enabled))
-            // Stay busy while the key reboots: a click now would fail with "not plugged in".
-            try? await Task.sleep(for: Self.settleDelay)
         }
         guard let change else { return }
         Task {

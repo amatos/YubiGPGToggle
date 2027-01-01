@@ -23,7 +23,7 @@ Menu bar icon: upright key = at desk, sideways key = away, key with a question m
 | File | What it does |
 |---|---|
 | `YubiGPGToggleCore/SwitchPolicy.swift` | **The rules.** Start here for "why did it do that?" Pure logic, unit tested. |
-| `YubiGPGToggleCore/Sequencing.swift` | What happens when a step fails: stop switching, or retry a read once. Also keeps manual changes one at a time. |
+| `YubiGPGToggleCore/Sequencing.swift` | What happens when a step fails: stop switching, or retry a read once. Also keeps manual changes one at a time, including while the key reboots. |
 | `YubiGPGToggleCore/SavedSerials.swift` | Reads saved serial numbers and ignores invalid ones. |
 | `YubiGPGToggleCore/LaunchAtLogin.swift` | The message shown after **Launch at login** is switched. |
 | `YubiGPG Toggle/KeySwitcher.swift` | Watches for keys coming and going and for wake from sleep, waits 3 s for things to settle, then applies the rules. |
@@ -37,7 +37,7 @@ Menu bar icon: upright key = at desk, sideways key = away, key with a question m
 | `YubiGPG Toggle/MenuBarMenu.swift` | The short menu bar menu (status, pause, open window, quit). |
 | `YubiGPG Toggle.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. |
 
-Turning an applet on or off makes the YubiKey reboot itself. It disappears from USB for a second or two and comes back. `ykman` does the same thing. The reboot triggers one more check, which finds nothing left to do.
+Turning an applet on or off makes the YubiKey reboot itself. It disappears from USB for a second or two and comes back. `ykman` does the same thing. The reboot triggers one more check, which finds nothing left to do. After a change by hand, the **Turn on** and **Turn off** buttons stay greyed out for 3 seconds, so you can't click while the key is gone.
 
 `YubiGPGToggleCore/` is compiled into both the app and the tests. The tests never touch hardware.
 

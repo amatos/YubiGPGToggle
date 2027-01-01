@@ -76,20 +76,35 @@ struct SequencingTests {
     @MainActor @Test func doubleClickStartsOnlyOneChange() async throws {
         let owner = Owner()
         var changes = 0
-        let first = startIfIdle(owner, \.isBusy) { changes += 1 }
+        let first = startIfIdle(owner, \.isBusy, settleDelay: .zero) { changes += 1 }
         #expect(owner.isBusy)
-        let second = startIfIdle(owner, \.isBusy) { changes += 1 }
+        let second = startIfIdle(owner, \.isBusy, settleDelay: .zero) { changes += 1 }
         #expect(second == nil)
         try await #require(first).value
         #expect(changes == 1)
     }
 
+    @MainActor @Test func staysBusyWhileTheKeyReboots() async throws {
+        let owner = Owner()
+        var isWritten = false
+        // Never waits this long: cancelling the task ends the delay.
+        let change = try #require(startIfIdle(owner, \.isBusy, settleDelay: .seconds(60)) { isWritten = true })
+        while !isWritten { await Task.yield() }
+        // Let the task run on to the delay, or past it if the delay is missing.
+        for _ in 0..<100 { await Task.yield() }
+        #expect(owner.isBusy)
+        #expect(startIfIdle(owner, \.isBusy, settleDelay: .zero) {} == nil)
+        change.cancel()
+        await change.value
+        #expect(!owner.isBusy)
+    }
+
     @MainActor @Test func anotherChangeCanStartAfterTheFirstFinishes() async throws {
         let owner = Owner()
         var wasBusyDuringChange = false
-        try await #require(startIfIdle(owner, \.isBusy) { wasBusyDuringChange = owner.isBusy }).value
+        try await #require(startIfIdle(owner, \.isBusy, settleDelay: .zero) { wasBusyDuringChange = owner.isBusy }).value
         #expect(wasBusyDuringChange)
         #expect(!owner.isBusy)
-        #expect(startIfIdle(owner, \.isBusy) {} != nil)
+        #expect(startIfIdle(owner, \.isBusy, settleDelay: .zero) {} != nil)
     }
 }
