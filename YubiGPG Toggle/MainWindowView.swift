@@ -40,7 +40,7 @@ struct MainWindowView: View {
                 Image(systemName: switcher.menuBarSymbolName)
                     .font(.title2)
                 VStack(alignment: .leading) {
-                    Text(KeySwitcher.describe(switcher.location)).font(.headline)
+                    Text(KeySwitcher.describe(switcher.keyInUse)).font(.headline)
                     Text(statusDetail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -59,14 +59,20 @@ struct MainWindowView: View {
 
     private var keySelectionSection: some View {
         Section {
-            Picker("Primary key", selection: $switcher.primaryKeySerial) {
+            Picker(selection: $switcher.primaryKeySerial) {
                 serialOptions
+            } label: {
+                Text("Preferred key")
+                Text("Used when plugged in")
             }
-            Picker("Laptop key (in the Mac)", selection: $switcher.laptopKeySerial) {
+            Picker(selection: $switcher.laptopKeySerial) {
                 serialOptions
+            } label: {
+                Text("Fallback key")
+                Text("Used the rest of the time")
             }
             if let primary = switcher.primaryKeySerial, primary == switcher.laptopKeySerial {
-                Text("The primary key and laptop key must be different keys.")
+                Text("The preferred key and fallback key must be different keys.")
                     .foregroundStyle(.red)
             }
         } header: {
@@ -94,7 +100,7 @@ struct MainWindowView: View {
             }
             if switcher.connectedKeys.count > 2 {
                 Label(
-                    "\(switcher.connectedKeys.count) YubiKeys are plugged in. Only the primary and laptop keys are switched automatically; the others are left as they are.",
+                    "\(switcher.connectedKeys.count) YubiKeys are plugged in. Only the preferred and fallback keys are switched automatically; the others are left as they are.",
                     systemImage: "exclamationmark.triangle.fill"
                 )
                 .foregroundStyle(.orange)
@@ -164,13 +170,26 @@ struct MainWindowView: View {
         if !switcher.isAutomaticSwitchingEnabled {
             return "Paused: the app is watching but will not change anything."
         }
-        switch switcher.location {
-        case .atDesk:
-            return "Primary key is plugged in: primary key OpenPGP on, laptop key OpenPGP off."
-        case .away:
-            return "Primary key is not plugged in: laptop key OpenPGP on."
+        switch switcher.keyInUse {
+        case .primary:
+            return "Preferred key is plugged in: preferred key OpenPGP on, fallback key OpenPGP off."
+        case .laptop:
+            return switcher.location == .atDesk
+                ? "Preferred key is plugged in, but its OpenPGP is off."
+                : "Preferred key is not plugged in: fallback key OpenPGP on."
+        case let .other(serial):
+            return "\(serial) has OpenPGP on. It isn't your preferred or fallback key."
+        case let .several(serials):
+            let names = serials.map { serial in
+                if serial == switcher.primaryKeySerial { return "\(serial) (preferred)" }
+                if serial == switcher.laptopKeySerial { return "\(serial) (fallback)" }
+                return "\(serial)"
+            }
+            return "gpg could use any of them: \(names.joined(separator: ", "))."
+        case .noKey:
+            return "No plugged-in YubiKey has OpenPGP on."
         case .notConfigured:
-            return "Pick a primary key and a laptop key below."
+            return "Pick a preferred key and a fallback key below."
         }
     }
 
@@ -190,8 +209,8 @@ struct MainWindowView: View {
     }
 
     private func role(of serial: UInt32) -> String {
-        if serial == switcher.primaryKeySerial { return "· primary" }
-        if serial == switcher.laptopKeySerial { return "· laptop" }
+        if serial == switcher.primaryKeySerial { return "· preferred" }
+        if serial == switcher.laptopKeySerial { return "· fallback" }
         return ""
     }
 }

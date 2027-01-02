@@ -26,7 +26,7 @@ struct MenuBarMenu: View {
         }
 
         // Plain text in a menu shows as a greyed-out, non-clickable line.
-        Text(KeySwitcher.describe(switcher.location))
+        Text(KeySwitcher.describe(switcher.keyInUse))
         if !switcher.isAutomaticSwitchingEnabled {
             Text("Automatic switching paused")
         }

@@ -2,8 +2,14 @@
 
 A macOS app (menu bar icon + main window, no Dock icon) that keeps exactly one YubiKey's OpenPGP applet active.
 
-- **At the desk** (the primary key on the dock is plugged in): the primary key's OpenPGP is **on**, and the laptop key's OpenPGP is **off**.
-- **Away** (the primary key is not plugged in): the laptop key's OpenPGP is **on**.
+Your **fallback key** is always there. When your **preferred key** is plugged in, it takes over, and the fallback turns off.
+
+- **Preferred key plugged in**: its OpenPGP is **on**, and the fallback key's OpenPGP is **off**.
+- **Preferred key not plugged in**: the fallback key's OpenPGP is **on**.
+
+For example, leave one key in your laptop (the fallback) and another in the USB hub on your desk (the preferred key). Dock, and the desk key takes over. Undock, and the laptop key is back on.
+
+With three or more YubiKeys plugged in, the app only ever turns off the fallback key. It leaves the others as they are, so gpg may still see them.
 
 Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses whichever key is active.
 
@@ -11,12 +17,12 @@ Both keys hold the same OpenPGP subkeys, so gpg works either way. It just uses w
 
 1. Run `make install`. It builds the app, puts it in `/Applications` and opens it. To rebuild later, run it again: it quits the running copy and replaces it. (To work on the app, build and run the `YubiGPG Toggle` scheme in Xcode instead.)
 2. Click the menu bar icon and choose **Settings…** (⌘,).
-3. In the window, pick the **Primary key** (the one on the dock) and the **Laptop key** (the one in the Mac). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
+3. In the window, pick the **Preferred key** (used whenever it's plugged in) and the **Fallback key** (used the rest of the time). Keys are listed by serial number, which is the number `ykman list` prints, plus the model once the app has learned it.
 4. Turn on **Launch at login** if you want it to start automatically.
 
 Closing the window does not quit the app; switching keeps running. Quit from the menu bar icon. The window never opens by itself (not at launch, not at login).
 
-Menu bar icon: upright key = at desk, sideways key = away, key with a question mark = not set up, pause = automatic switching paused.
+Menu bar icon: upright key = preferred key plugged in, sideways key = preferred key not plugged in, key with a question mark = not set up, pause = automatic switching paused.
 
 ## How it works
 
@@ -85,6 +91,18 @@ Each line ends with the card serial (`...0006<serial>0000`) holding that key.
   gpgconf --kill scdaemon   # gpg-agent starts a fresh one on next use
   ```
 
+### Status shown in the menu and window
+
+The status counts every plugged-in YubiKey the app can read, not only the two you picked.
+
+| Status | Meaning |
+|---|---|
+| Using preferred key / Using fallback key | Only that key has OpenPGP on. |
+| Using another key | Only a key you didn't pick has OpenPGP on. |
+| 2 keys active (or more) | gpg could use any of them. The window lists them, unless automatic switching is paused. You may see this for a few seconds after docking, until the fallback key turns off. |
+| No key in use | No plugged-in YubiKey has OpenPGP on. |
+| Not set up | You haven't picked two different keys yet, or the app has just started. |
+
 ### Model and port shown in the window
 
 In the main window, each plugged-in key shows its model, firmware and where it is plugged in, e.g. `YubiKey 5C Nano · fw 5.7.1 · In the Mac`.
@@ -99,7 +117,7 @@ In the main window, each plugged-in key shows its model, firmware and where it i
 - **"would turn off every smart card app"**: a safety net. The app talks to keys through the smart card interface, so it refuses any change that would leave a key with no smart card apps, because the key would then be unreachable.
 - **"Launch at login needs your approval"**: macOS is waiting for you to allow the app in System Settings > General > Login Items. The switch stays off until you do.
 - **"SELECT OpenPGP failed" or "does not have a YubiKey serial number"**: the key gave an unexpected answer, so the app can't tell whether gpg is using it. It leaves that key alone instead of risking a `Card error`. Use "Check now" to try again.
-- **"the unreadable YubiKey could be the primary key"**: a plugged-in key can't be read and the primary key wasn't found, so the app can't tell whether you are away, and changes nothing. It tries again after 5, 15 and 45 seconds, then waits until something changes or you click "Check now". If that key is not your primary key, unplug it. A key whose OpenPGP is off and that reports no serial number doesn't block switching, because it can't be picked as the primary key.
+- **"the unreadable YubiKey could be the preferred key"**: a plugged-in key can't be read and the preferred key wasn't found, so the app can't tell whether it is plugged in, and changes nothing. It tries again after 5, 15 and 45 seconds, then waits until something changes or you click "Check now". If that key is not your preferred key, unplug it. A key whose OpenPGP is off and that reports no serial number doesn't block switching, because it can't be picked as the preferred key.
 - **Settings**: stored in the app's sandbox container. Picking "Not set" in the Settings window clears only that key choice; the app still remembers the serial number and model of every key it has seen. To erase everything, quit the app and remove `~/Library/Containers/cc.matos.YubiGPGToggle`.
 
 ## Updates
