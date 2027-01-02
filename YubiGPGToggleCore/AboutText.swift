@@ -41,9 +41,9 @@ enum AboutText {
     static let thirdPartySoftware = "YubiGPG Toggle uses [Sparkle](https://sparkle-project.org) to update itself. Sparkle's license:"
 
     static let trademarks = """
-        Other product and company names mentioned in YubiGPG Toggle may be trademarks \
-        of their respective owners. YubiGPG Toggle is an independent app, with no \
-        affiliation with or endorsement from them.
+        YubiKey is a trademark of Yubico. Other product and company names mentioned in \
+        YubiGPG Toggle may be trademarks of their respective owners. YubiGPG Toggle is \
+        an independent app, with no affiliation with or endorsement from them.
         """
 
     /// The license text, read from the LICENSE resource in `bundle`.
