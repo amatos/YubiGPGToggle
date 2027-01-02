@@ -1,77 +1,143 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YubiGPG Toggle</title>
-<meta name="description" content="A macOS menu bar app that keeps exactly one YubiKey's OpenPGP applet active.">
-<link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
-<link rel="canonical" href="https://yubigpgtoggle.matos.cc/">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://yubigpgtoggle.matos.cc/">
-<meta property="og:title" content="YubiGPG Toggle">
-<meta property="og:description" content="A macOS menu bar app that keeps exactly one YubiKey's OpenPGP applet active.">
-<meta property="og:image" content="https://yubigpgtoggle.matos.cc/social-preview.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The YubiGPG Toggle icon, two security keys with arrows between them, next to the words: Two YubiKeys, one active.">
-<meta name="twitter:card" content="summary_large_image">
-</head>
-<body>
-<header>
-  <img src="icon.png" width="128" height="128" alt="">
-  <h1>YubiGPG Toggle</h1>
-  <p>Keep one YubiKey in your Mac all the time, and let another take over whenever you plug it in. YubiGPG Toggle keeps OpenPGP on for exactly one of them, so gpg always knows which to use.</p>
-  <p>With three or more YubiKeys plugged in, the app only ever turns off the fallback key. It leaves the others as they are, so gpg may still see them.</p>
-  <a class="download" href="https://github.com/amatos/YubiGPGToggle/releases/latest/download/YubiGPG-Toggle.zip">Download for Mac</a>
-  <p>Free and open source. Needs macOS 15 or later, on Apple silicon or Intel.</p>
-</header>
-<main>
-  <h2>What it does</h2>
-  <table>
-    <thead><tr><th scope="col">Preferred key is</th><th scope="col">Preferred key</th><th scope="col">Fallback key</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">Plugged in</th><td>OpenPGP on</td><td>OpenPGP off</td></tr>
-      <tr><th scope="row">Not plugged in</th><td>–</td><td>OpenPGP on</td></tr>
-    </tbody>
-  </table>
-  <p>Both keys hold the same OpenPGP subkeys, so gpg works with either one. The app switches by itself, and you can pause it from the menu bar.</p>
-  <p>For example, leave one key in your laptop and another in the USB hub on your desk. Dock, and the desk key takes over. Undock, and the laptop key is back on.</p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YubiGPG Toggle</title>
+    <meta
+      name="description"
+      content="A macOS menu bar app that keeps exactly one YubiKey's OpenPGP applet active."
+    />
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="canonical" href="https://yubigpgtoggle.matos.cc/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://yubigpgtoggle.matos.cc/" />
+    <meta property="og:title" content="YubiGPG Toggle" />
+    <meta
+      property="og:description"
+      content="A macOS menu bar app that keeps exactly one YubiKey's OpenPGP applet active."
+    />
+    <meta property="og:image" content="https://yubigpgtoggle.matos.cc/social-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The YubiGPG Toggle icon, two security keys with arrows between them, next to the words: Two YubiKeys, one active."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header>
+      <img src="icon.png" width="128" height="128" alt="" />
+      <h1>YubiGPG Toggle</h1>
+      <p>
+        Keep one YubiKey in your Mac all the time, and let another take over whenever you plug it
+        in. YubiGPG Toggle keeps OpenPGP on for exactly one of them, so gpg always knows which to
+        use.
+      </p>
+      <p>
+        With three or more YubiKeys plugged in, the app only ever turns off the fallback key. It
+        leaves the others as they are, so gpg may still see them.
+      </p>
+      <a
+        class="download"
+        href="https://github.com/amatos/YubiGPGToggle/releases/latest/download/YubiGPG-Toggle.zip"
+        >Download for Mac</a
+      >
+      <p>Free and open source. Needs macOS 15 or later, on Apple silicon or Intel.</p>
+    </header>
+    <main>
+      <h2>What it does</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Preferred key is</th>
+            <th scope="col">Preferred key</th>
+            <th scope="col">Fallback key</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Plugged in</th>
+            <td>OpenPGP on</td>
+            <td>OpenPGP off</td>
+          </tr>
+          <tr>
+            <th scope="row">Not plugged in</th>
+            <td>–</td>
+            <td>OpenPGP on</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        As long as both keys hold the same OpenPGP subkeys, gpg works with either one. The app
+        switches by itself, and you can pause it from the menu bar.
+      </p>
+      <p>
+        For example, leave one key in your laptop and another in the USB hub on your desk. Dock, and
+        the desk key takes over. Undock, and the laptop key is back on.
+      </p>
 
-  <div class="screenshots">
-    <figure>
-      <picture>
-        <source srcset="desk-dark.png" media="(prefers-color-scheme: dark)">
-        <img src="desk-light.png" width="520" height="890" alt="The settings window with both keys plugged in. OpenPGP is on for the preferred key and off for the fallback key.">
-      </picture>
-      <figcaption>Preferred key plugged in: it takes over.</figcaption>
-    </figure>
-    <figure>
-      <picture>
-        <source srcset="away-dark.png" media="(prefers-color-scheme: dark)">
-        <img src="away-light.png" width="520" height="820" alt="The settings window with only the fallback key plugged in. Its OpenPGP is on.">
-      </picture>
-      <figcaption>Preferred key unplugged: the fallback key is on.</figcaption>
-    </figure>
-  </div>
+      <div class="screenshots">
+        <figure>
+          <picture>
+            <source srcset="desk-dark.png" media="(prefers-color-scheme: dark)" />
+            <img
+              src="desk-light.png"
+              width="520"
+              height="890"
+              alt="The settings window with both keys plugged in. OpenPGP is on for the preferred key and off for the fallback key."
+            />
+          </picture>
+          <figcaption>Preferred key plugged in: it takes over.</figcaption>
+        </figure>
+        <figure>
+          <picture>
+            <source srcset="away-dark.png" media="(prefers-color-scheme: dark)" />
+            <img
+              src="away-light.png"
+              width="520"
+              height="820"
+              alt="The settings window with only the fallback key plugged in. Its OpenPGP is on."
+            />
+          </picture>
+          <figcaption>Preferred key unplugged: the fallback key is on.</figcaption>
+        </figure>
+      </div>
 
-  <h2>Set it up</h2>
-  <ol>
-    <li>Unzip the download, move the app to <strong>Applications</strong> and open it.</li>
-    <li>Click the menu bar icon and choose <strong>Settings…</strong></li>
-    <li>Pick your <strong>Preferred key</strong> and your <strong>Fallback key</strong> by serial number.</li>
-    <li>Turn on <strong>Launch at login</strong> if you want it to start by itself.</li>
-  </ol>
+      <h2>Set it up</h2>
+      <ol>
+        <li>Unzip the download, move the app to <strong>Applications</strong> and open it.</li>
+        <li>Click the menu bar icon and choose <strong>Settings…</strong></li>
+        <li>
+          Pick your <strong>Preferred key</strong> and your <strong>Fallback key</strong> by serial
+          number.
+        </li>
+        <li>Turn on <strong>Launch at login</strong> if you want it to start by itself.</li>
+      </ol>
 
-  <h2>Privacy</h2>
-  <p>The app collects nothing, and never asks for your PINs. Read the <a href="https://github.com/amatos/YubiGPGToggle/blob/main/PRIVACY.md">privacy policy</a>.</p>
+      <h2>Privacy</h2>
+      <p>
+        The app collects nothing, and never asks for your PINs. Read the
+        <a href="https://github.com/amatos/YubiGPGToggle/blob/main/PRIVACY.md">privacy policy</a>.
+      </p>
 
-  <h2>Help</h2>
-  <p>The <a href="https://github.com/amatos/YubiGPGToggle#readme">README</a> covers how it works and troubleshooting. For anything else, <a href="https://github.com/amatos/YubiGPGToggle/issues">open an issue</a>.</p>
-</main>
-<footer>
-  <p>Copyright © 2026 Alberth Matos. Released under the <a href="https://github.com/amatos/YubiGPGToggle/blob/main/LICENSE">MIT License</a>. YubiKey is a trademark of Yubico. YubiGPG Toggle is an independent app, with no affiliation with or endorsement from Yubico.</p>
-</footer>
-</body>
+      <h2>Help</h2>
+      <p>
+        The <a href="https://github.com/amatos/YubiGPGToggle#readme">README</a> covers how it works
+        and troubleshooting. For anything else,
+        <a href="https://github.com/amatos/YubiGPGToggle/issues">open an issue</a>.
+      </p>
+    </main>
+    <footer>
+      <p>
+        Copyright © 2026 Alberth Matos. Released under the
+        <a href="https://github.com/amatos/YubiGPGToggle/blob/main/LICENSE">MIT License</a>. YubiKey
+        is a trademark of Yubico. Other product and company names mentioned in YubiGPG Toggle may be
+        trademarks of their respective owners. YubiGPG Toggle is an independent app, with no
+        affiliation with or endorsement from them.
+      </p>
+    </footer>
+  </body>
 </html>
