@@ -36,6 +36,7 @@ Menu bar icon: upright key = at desk, sideways key = away, key with a question m
 | `YubiGPG Toggle/MainWindowView.swift` | The main window. No logic. |
 | `YubiGPG Toggle/MenuBarMenu.swift` | The short menu bar menu (status, pause, privacy policy, check for updates, open window, quit). |
 | `YubiGPG Toggle/PrivacyPolicyView.swift` | The Privacy Policy window. Shows `PRIVACY.md`. |
+| `YubiGPG Toggle/ThirdPartySoftwareView.swift` | The Third-Party Software window, opened from the About window. Shows Sparkle's license. |
 | `YubiGPG Toggle.entitlements` | App Sandbox plus `com.apple.security.smartcard`, which lets the app talk to the keys. Also lets it talk to Sparkle's installer. |
 | `YubiGPG Toggle/AppUpdater.swift` | Starts Sparkle, and tells the menu when an update is waiting. |
 | `Info.plist` | The git commit shown in the About window, and settings for [Sparkle](https://sparkle-project.org), the framework that updates the app. |
