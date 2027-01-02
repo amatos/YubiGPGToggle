@@ -115,4 +115,41 @@ struct SwitchPolicyTests {
         #expect(SwitchPolicy.location(primaryKeySerial: primary, laptopKeySerial: laptop,
                                       connected: [key(laptop, openPGP: true)]) == .away)
     }
+
+    // MARK: Key in use
+
+    private func keyInUse(_ connected: [ObservedKey], unreadable: Bool = false) -> KeyInUse {
+        SwitchPolicy.keyInUse(primaryKeySerial: primary, laptopKeySerial: laptop,
+                              connected: connected, hasUnreadableYubiKey: unreadable)
+    }
+
+    @Test func keyInUseIsTheOneWithOpenPGPOn() {
+        #expect(keyInUse([key(primary, openPGP: true), key(laptop, openPGP: false)]) == .primary)
+        #expect(keyInUse([key(laptop, openPGP: true)]) == .laptop)
+        #expect(keyInUse([key(primary, openPGP: false), key(laptop, openPGP: true)]) == .laptop)
+        #expect(keyInUse([key(laptop, openPGP: false), key(999, openPGP: true)]) == .other(serial: 999))
+    }
+
+    @Test func everyActiveKeyIsReportedWhenThereAreSeveral() {
+        #expect(keyInUse([key(primary, openPGP: true), key(laptop, openPGP: true)])
+                == .several(serials: [primary, laptop]))
+        #expect(keyInUse([key(primary, openPGP: true), key(laptop, openPGP: false), key(999, openPGP: true)])
+                == .several(serials: [primary, 999]))
+    }
+
+    @Test func noKeyInUseWhenUnpluggedOrTurnedOff() {
+        #expect(keyInUse([]) == .noKey)
+        #expect(keyInUse([key(primary, openPGP: false), key(laptop, openPGP: false)]) == .noKey)
+    }
+
+    @Test func noKeyInUseIsReportedUntilBothKeysArePicked() {
+        #expect(SwitchPolicy.keyInUse(primaryKeySerial: nil, laptopKeySerial: laptop,
+                                      connected: [key(laptop, openPGP: true)], hasUnreadableYubiKey: false) == .notConfigured)
+    }
+
+    @Test func keyInUseIsUnknownWhenTheUnreadableKeyCouldBeThePrimaryKey() {
+        #expect(keyInUse([key(laptop, openPGP: false)], unreadable: true) == .unknown)
+        #expect(keyInUse([key(laptop, openPGP: true)], unreadable: true) == .unknown)
+        #expect(keyInUse([key(primary, openPGP: true)], unreadable: true) == .primary)
+    }
 }

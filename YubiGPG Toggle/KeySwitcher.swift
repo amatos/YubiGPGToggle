@@ -76,23 +76,23 @@ final class KeySwitcher {
         static let knownDeviceInfo = "knownDeviceInfo"
     }
 
-    /// The key that tells us "you are at your desk" (the one on the dock).
+    /// The "Preferred key" in the window, e.g. the one on your desk's dock.
     /// While it is plugged in, its OpenPGP is kept ON.
     var primaryKeySerial: UInt32? {
         didSet {
             saveSerial(primaryKeySerial, forKey: DefaultsKey.primaryKeySerial)
-            log("Primary key set to \(primaryKeySerial.map(String.init) ?? "none")")
-            scheduleCheck(reason: "primary key setting changed")
+            log("Preferred key set to \(primaryKeySerial.map(String.init) ?? "none")")
+            scheduleCheck(reason: "preferred key setting changed")
         }
     }
 
-    /// The key that is always in the laptop. Its OpenPGP is turned OFF at the
-    /// desk and back ON when you leave.
+    /// The "Fallback key" in the window, e.g. the one that stays in the laptop.
+    /// Its OpenPGP is OFF while the preferred key is plugged in, and ON otherwise.
     var laptopKeySerial: UInt32? {
         didSet {
             saveSerial(laptopKeySerial, forKey: DefaultsKey.laptopKeySerial)
-            log("Laptop key set to \(laptopKeySerial.map(String.init) ?? "none")")
-            scheduleCheck(reason: "laptop key setting changed")
+            log("Fallback key set to \(laptopKeySerial.map(String.init) ?? "none")")
+            scheduleCheck(reason: "fallback key setting changed")
         }
     }
 
@@ -119,11 +119,24 @@ final class KeySwitcher {
     // MARK: - Live state (shown in the menu)
 
     private(set) var connectedKeys: [ConnectedYubiKey] = []
+    /// Whether the last check could not read a YubiKey that might be the primary key.
+    private(set) var hasUnreadableYubiKey = false
     private(set) var location: Location = .notConfigured
     private(set) var activity: [ActivityEntry] = []
     private(set) var isChecking = false
     private(set) var lastCheck: Date?
     private(set) var isLaunchAtLoginEnabled = SMAppService.mainApp.status == .enabled
+
+    /// The key or keys with OpenPGP on, whatever the rules say it should be.
+    var keyInUse: KeyInUse {
+        // Nothing has been read yet at launch, until the first check is done.
+        if lastCheck == nil { return .notConfigured }
+        return SwitchPolicy.keyInUse(
+            primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial,
+            connected: connectedKeys.map { ObservedKey(serial: $0.serial, isOpenPGPEnabled: $0.isOpenPGPEnabled) },
+            hasUnreadableYubiKey: hasUnreadableYubiKey
+        )
+    }
 
     /// The SF Symbol shown in the menu bar.
     var menuBarSymbolName: String {
@@ -266,8 +279,10 @@ final class KeySwitcher {
             }
         } catch {
             log("Could not read YubiKeys: \(error)", isError: true)
+            self.hasUnreadableYubiKey = true // No key could be read, so the status must not say none is in use.
             return true // No smart card access at all; trying again would not help.
         }
+        self.hasUnreadableYubiKey = hasUnreadableYubiKey
         rememberSerials(keys.map(\.serial))
         rememberDeviceInfo(from: keys)
         connectedKeys = keys
@@ -292,14 +307,14 @@ final class KeySwitcher {
             primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed,
             hasUnreadableYubiKey: hasUnreadableYubiKey
         ) else {
-            log("Skipped switching: the unreadable YubiKey could be the primary key. If it is not, unplug it.", isError: true)
+            log("Skipped switching: the unreadable YubiKey could be the preferred key. If it is not, unplug it.", isError: true)
             return false
         }
         let newLocation = SwitchPolicy.location(
             primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: observed
         )
         if newLocation != location {
-            log("Location: \(Self.describe(newLocation)) (\(reason))")
+            log("\(Self.describe(newLocation)) (\(reason))")
             location = newLocation
         }
 
@@ -428,8 +443,20 @@ final class KeySwitcher {
 
     static func describe(_ location: Location) -> String {
         switch location {
-        case .atDesk: return "At desk"
-        case .away: return "Away from desk"
+        case .atDesk: return "Preferred key plugged in"
+        case .away: return "Preferred key not plugged in"
+        case .notConfigured: return "Not set up"
+        }
+    }
+
+    static func describe(_ keyInUse: KeyInUse) -> String {
+        switch keyInUse {
+        case .primary: return "Using preferred key"
+        case .laptop: return "Using fallback key"
+        case .other: return "Using another key"
+        case let .several(serials): return "\(serials.count) keys active"
+        case .noKey: return "No key in use"
+        case .unknown: return "Can't tell which key is in use"
         case .notConfigured: return "Not set up"
         }
     }

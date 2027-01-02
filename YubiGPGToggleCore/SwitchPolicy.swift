@@ -23,12 +23,27 @@ nonisolated enum PlannedAction: Equatable, Sendable {
 }
 
 /// Where the app thinks you are, based on the primary key.
+/// In the window, the primary key is the "Preferred key" and the laptop key is the "Fallback key".
 nonisolated enum Location: Equatable, Sendable {
     /// The primary (trigger) key is plugged in.
     case atDesk
     /// The primary key is not plugged in.
     case away
     /// The user has not picked both keys yet (or picked the same key twice).
+    case notConfigured
+}
+
+/// Which plugged-in key has OpenPGP on right now.
+nonisolated enum KeyInUse: Equatable, Sendable {
+    case primary
+    case laptop
+    /// One key, but not one of the two picked ones.
+    case other(serial: UInt32)
+    /// Two or more keys. gpg could use any of them.
+    case several(serials: [UInt32])
+    case noKey
+    /// The primary key might be plugged in but unreadable.
+    case unknown
     case notConfigured
 }
 
@@ -40,6 +55,27 @@ nonisolated enum SwitchPolicy {
             return .notConfigured
         }
         return connected.contains(where: { $0.serial == primary }) ? .atDesk : .away
+    }
+
+    /// Which key to report as in use, counting every plugged-in YubiKey.
+    static func keyInUse(
+        primaryKeySerial: UInt32?, laptopKeySerial: UInt32?, connected: [ObservedKey], hasUnreadableYubiKey: Bool
+    ) -> KeyInUse {
+        guard location(primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: connected) != .notConfigured else {
+            return .notConfigured
+        }
+        guard canDecide(
+            primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: connected,
+            hasUnreadableYubiKey: hasUnreadableYubiKey
+        ) else {
+            return .unknown
+        }
+        let active = connected.filter(\.isOpenPGPEnabled).map(\.serial)
+        guard let serial = active.first else { return .noKey }
+        if active.count > 1 { return .several(serials: active) }
+        if serial == primaryKeySerial { return .primary }
+        if serial == laptopKeySerial { return .laptop }
+        return .other(serial: serial)
     }
 
     /// Whether a YubiKey that failed to read with `error` might be the primary key.
