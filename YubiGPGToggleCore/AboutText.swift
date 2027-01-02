@@ -3,8 +3,8 @@
 //  YubiGPG Toggle
 //
 //  The text shown in the About window (AboutView.swift): what the app is for,
-//  the version line, the copyright line, the license, third-party software and
-//  trademarks.
+//  the version line, the copyright line, the license and trademarks. Also the
+//  text of the Privacy Policy and Third-Party Software windows.
 //
 //  The license is not copied here: it is read at run time from the LICENSE
 //  file at the repository root, which the app bundles as a resource through

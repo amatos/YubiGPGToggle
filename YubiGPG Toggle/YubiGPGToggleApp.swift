@@ -27,6 +27,8 @@ struct YubiGPGToggleApp: App {
     static let aboutWindowID = "about"
     /// Identifier used to open the Privacy Policy window from the menu.
     static let privacyWindowID = "privacy"
+    /// Identifier used to open the Third-Party Software window from the About window.
+    static let thirdPartyWindowID = "third-party"
 
     /// Created once when the app launches. Creating it starts monitoring
     /// immediately, even before you open the menu or the window.
@@ -55,6 +57,14 @@ struct YubiGPGToggleApp: App {
         // The Privacy Policy window (PrivacyPolicyView.swift).
         Window("Privacy Policy", id: Self.privacyWindowID) {
             PrivacyPolicyView()
+        }
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .windowResizability(.contentSize)
+
+        // The Third-Party Software window (ThirdPartySoftwareView.swift).
+        Window("Third-Party Software", id: Self.thirdPartyWindowID) {
+            ThirdPartySoftwareView()
         }
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
