@@ -59,6 +59,12 @@ struct AboutTextTests {
         #expect(AboutText.copyright.contains("2026 Alberth Matos"))
     }
 
+    @Test func trademarksMatchTheWebsite() throws {
+        let page = Self.licenseURL.deletingLastPathComponent().appendingPathComponent("site/index.html")
+        let words = try String(contentsOf: page, encoding: .utf8).split(whereSeparator: \.isWhitespace)
+        #expect(words.joined(separator: " ").contains(AboutText.trademarks))
+    }
+
     @Test func everyLicenseLineFitsTheAboutWindowColumns() throws {
         for line in try licenseFile().split(separator: "\n", omittingEmptySubsequences: false) {
             #expect(line.count <= AboutText.licenseColumns, "Too long: \(line)")
