@@ -4,7 +4,7 @@ header img { display: block; margin-left: -.75rem; }
 h1 { margin: 1rem 0 .5rem; font-size: 2.25rem; line-height: 1.2; }
 h2 { margin: 2.5rem 0 .5rem; font-size: 1.25rem; }
 a { color: var(--accent); }
-.download { display: inline-block; margin-top: .5rem; padding: .65rem 1.25rem; border-radius: .5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+.download { display: inline-block; margin: .5rem .5rem 0 0; padding: .65rem 1.25rem; border-radius: .5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
 .download:hover { text-decoration: underline; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .6rem .75rem .6rem 0; border-bottom: 1px solid var(--line); text-align: left; }
