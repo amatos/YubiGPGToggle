@@ -165,6 +165,8 @@ To release a new build of the same version, skip step 1 and add the build number
 
 The same workflow publishes the website in `site/` when a change to it reaches `main`. The custom domain is set in the repository settings, under **Pages**. Keep it, because released apps can only find updates at that address.
 
+The website uses the same layout as [pastetron.matos.cc](https://pastetron.matos.cc/), with the colors of this app's icon. The two sites don't share a stylesheet, so make layout changes in both. A test checks that the trademark statement in `site/index.html` matches the one in the About window.
+
 ## Tests
 
 ```sh

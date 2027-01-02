@@ -1,16 +1,33 @@
-:root { color-scheme: light dark; --accent: light-dark(#2b3a67, #a9baf2); --on-accent: light-dark(#fff, #0e1530); --line: light-dark(#d5d9e4, #333b55); }
-body { margin: 0 auto; max-width: 40rem; padding: 4rem 1.5rem 3rem; font: 1.0625rem/1.6 system-ui, sans-serif; color: light-dark(#1b2136, #e4e8f4); background: light-dark(#fff, #10141f); }
-header img { display: block; margin-left: -.75rem; }
-h1 { margin: 1rem 0 .5rem; font-size: 2.25rem; line-height: 1.2; }
-h2 { margin: 2.5rem 0 .5rem; font-size: 1.25rem; }
-a { color: var(--accent); }
-.download { display: inline-block; margin: .5rem .5rem 0 0; padding: .65rem 1.25rem; border-radius: .5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
-.download:hover { text-decoration: underline; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: .6rem .75rem .6rem 0; border-bottom: 1px solid var(--line); text-align: left; }
-li { margin: .35rem 0; }
-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .875rem; }
-.screenshots { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.5rem; align-items: start; }
-figure { margin: 0; }
-figure img { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 8px rgb(0 0 0 / .3)); }
-figcaption { margin-top: .75rem; font-size: .875rem; }
+/* Same layout as pastetron.matos.cc. The colors come from Design/AppIcon.svg. */
+:root { color-scheme: light dark; --bg: light-dark(#fff, #10141f); --ink: light-dark(#1b2136, #e4e8f4); --link: light-dark(#2b3a67, #a9baf2); --line: light-dark(#d5d9e4, #333b55); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, sans-serif; }
+a { color: var(--link); }
+a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+header, main, footer { padding: clamp(32px, 6vw, 80px) max(5vw, 20px, (100% - 1160px) / 2); }
+h1, h2, h3, p, ol { margin: 0; }
+h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.05; letter-spacing: -.02em; }
+h2 { font-size: 30px; line-height: 1.15; margin-bottom: 24px; }
+h3 { font-size: 19px; }
+header { overflow: hidden; background: linear-gradient(#2b3a67, #0e1530); color: #fff; }
+header a:focus-visible { outline-color: #e8b949; }
+header > div, .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 48px; align-items: center; }
+.icon { display: block; width: 136px; height: 136px; margin: 0 0 16px -13px; }
+.lead { font-size: 20px; margin: 20px 0 28px; max-width: 34em; }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.button { display: inline-block; padding: 12px 22px; border: 1px solid #e8b949; border-radius: 10px; background: #e8b949; color: #0e1530; font-weight: 600; text-decoration: none; }
+.button:hover { background: #f3cf74; }
+.button.secondary { border-color: #a9baf2; background: none; color: #fff; }
+.button.secondary:hover { background: #fff2; }
+.status { margin-top: 20px; max-width: 34em; }
+.shot { justify-self: center; }
+.shot img { display: block; max-width: 100%; height: auto; filter: drop-shadow(0 12px 28px #0006); }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px 40px; }
+.features div { border-top: 1px solid var(--line); padding-top: 16px; }
+.split { margin: 64px 0; }
+.split p + p { margin-top: 16px; }
+ol { padding-left: 1.2em; margin-bottom: 64px; max-width: 42em; }
+li { margin-bottom: 10px; }
+footer { border-top: 1px solid var(--line); padding-block: 28px; font-size: 15px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 16px; }
+footer p { max-width: 60em; }
