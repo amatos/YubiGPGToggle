@@ -119,6 +119,8 @@ final class KeySwitcher {
     // MARK: - Live state (shown in the menu)
 
     private(set) var connectedKeys: [ConnectedYubiKey] = []
+    /// Whether the last check could not read a YubiKey that might be the primary key.
+    private(set) var hasUnreadableYubiKey = false
     private(set) var location: Location = .notConfigured
     private(set) var activity: [ActivityEntry] = []
     private(set) var isChecking = false
@@ -127,11 +129,12 @@ final class KeySwitcher {
 
     /// The key or keys with OpenPGP on, whatever the rules say it should be.
     var keyInUse: KeyInUse {
-        // Also true at launch, until the first check is done.
-        if location == .notConfigured { return .notConfigured }
+        // Nothing has been read yet at launch, until the first check is done.
+        if lastCheck == nil { return .notConfigured }
         return SwitchPolicy.keyInUse(
             primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial,
-            connected: connectedKeys.map { ObservedKey(serial: $0.serial, isOpenPGPEnabled: $0.isOpenPGPEnabled) }
+            connected: connectedKeys.map { ObservedKey(serial: $0.serial, isOpenPGPEnabled: $0.isOpenPGPEnabled) },
+            hasUnreadableYubiKey: hasUnreadableYubiKey
         )
     }
 
@@ -276,8 +279,10 @@ final class KeySwitcher {
             }
         } catch {
             log("Could not read YubiKeys: \(error)", isError: true)
+            self.hasUnreadableYubiKey = true // No key could be read, so the status must not say none is in use.
             return true // No smart card access at all; trying again would not help.
         }
+        self.hasUnreadableYubiKey = hasUnreadableYubiKey
         rememberSerials(keys.map(\.serial))
         rememberDeviceInfo(from: keys)
         connectedKeys = keys
@@ -451,6 +456,7 @@ final class KeySwitcher {
         case .other: return "Using another key"
         case let .several(serials): return "\(serials.count) keys active"
         case .noKey: return "No key in use"
+        case .unknown: return "Can't tell which key is in use"
         case .notConfigured: return "Not set up"
         }
     }

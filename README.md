@@ -101,6 +101,7 @@ The status counts every plugged-in YubiKey the app can read, not only the two yo
 | Using another key | Only a key you didn't pick has OpenPGP on. |
 | 2 keys active (or more) | gpg could use any of them. The window lists them, unless automatic switching is paused. You may see this for a few seconds after docking, until the fallback key turns off. |
 | No key in use | No plugged-in YubiKey has OpenPGP on. |
+| Can't tell which key is in use | A YubiKey that can't be read could be your preferred key. See [below](#other-things-that-can-go-wrong). |
 | Not set up | You haven't picked two different keys yet, or the app has just started. |
 
 ### Model and port shown in the window

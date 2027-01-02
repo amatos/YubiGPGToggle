@@ -42,6 +42,8 @@ nonisolated enum KeyInUse: Equatable, Sendable {
     /// Two or more keys. gpg could use any of them.
     case several(serials: [UInt32])
     case noKey
+    /// The primary key might be plugged in but unreadable.
+    case unknown
     case notConfigured
 }
 
@@ -56,9 +58,17 @@ nonisolated enum SwitchPolicy {
     }
 
     /// Which key to report as in use, counting every plugged-in YubiKey.
-    static func keyInUse(primaryKeySerial: UInt32?, laptopKeySerial: UInt32?, connected: [ObservedKey]) -> KeyInUse {
+    static func keyInUse(
+        primaryKeySerial: UInt32?, laptopKeySerial: UInt32?, connected: [ObservedKey], hasUnreadableYubiKey: Bool
+    ) -> KeyInUse {
         guard location(primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: connected) != .notConfigured else {
             return .notConfigured
+        }
+        guard canDecide(
+            primaryKeySerial: primaryKeySerial, laptopKeySerial: laptopKeySerial, connected: connected,
+            hasUnreadableYubiKey: hasUnreadableYubiKey
+        ) else {
+            return .unknown
         }
         let active = connected.filter(\.isOpenPGPEnabled).map(\.serial)
         guard let serial = active.first else { return .noKey }

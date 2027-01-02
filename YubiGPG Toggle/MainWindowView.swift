@@ -108,7 +108,7 @@ struct MainWindowView: View {
             ForEach(switcher.connectedKeys) { key in
                 HStack {
                     VStack(alignment: .leading) {
-                        Text("\(String(key.serial)) \(role(of: key.serial))")
+                        Text("\(String(key.serial))\(role(of: key.serial))")
                         Text(details(of: key))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -180,14 +180,12 @@ struct MainWindowView: View {
         case let .other(serial):
             return "\(serial) has OpenPGP on. It isn't your preferred or fallback key."
         case let .several(serials):
-            let names = serials.map { serial in
-                if serial == switcher.primaryKeySerial { return "\(serial) (preferred)" }
-                if serial == switcher.laptopKeySerial { return "\(serial) (fallback)" }
-                return "\(serial)"
-            }
+            let names = serials.map { "\($0)\(role(of: $0))" }
             return "gpg could use any of them: \(names.joined(separator: ", "))."
         case .noKey:
             return "No plugged-in YubiKey has OpenPGP on."
+        case .unknown:
+            return "A YubiKey that can't be read could be your preferred key."
         case .notConfigured:
             return "Pick a preferred key and a fallback key below."
         }
@@ -209,8 +207,8 @@ struct MainWindowView: View {
     }
 
     private func role(of serial: UInt32) -> String {
-        if serial == switcher.primaryKeySerial { return "· preferred" }
-        if serial == switcher.laptopKeySerial { return "· fallback" }
+        if serial == switcher.primaryKeySerial { return " · preferred" }
+        if serial == switcher.laptopKeySerial { return " · fallback" }
         return ""
     }
 }

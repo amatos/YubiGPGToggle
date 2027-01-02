@@ -118,8 +118,9 @@ struct SwitchPolicyTests {
 
     // MARK: Key in use
 
-    private func keyInUse(_ connected: [ObservedKey]) -> KeyInUse {
-        SwitchPolicy.keyInUse(primaryKeySerial: primary, laptopKeySerial: laptop, connected: connected)
+    private func keyInUse(_ connected: [ObservedKey], unreadable: Bool = false) -> KeyInUse {
+        SwitchPolicy.keyInUse(primaryKeySerial: primary, laptopKeySerial: laptop,
+                              connected: connected, hasUnreadableYubiKey: unreadable)
     }
 
     @Test func keyInUseIsTheOneWithOpenPGPOn() {
@@ -143,6 +144,12 @@ struct SwitchPolicyTests {
 
     @Test func noKeyInUseIsReportedUntilBothKeysArePicked() {
         #expect(SwitchPolicy.keyInUse(primaryKeySerial: nil, laptopKeySerial: laptop,
-                                      connected: [key(laptop, openPGP: true)]) == .notConfigured)
+                                      connected: [key(laptop, openPGP: true)], hasUnreadableYubiKey: false) == .notConfigured)
+    }
+
+    @Test func keyInUseIsUnknownWhenTheUnreadableKeyCouldBeThePrimaryKey() {
+        #expect(keyInUse([key(laptop, openPGP: false)], unreadable: true) == .unknown)
+        #expect(keyInUse([key(laptop, openPGP: true)], unreadable: true) == .unknown)
+        #expect(keyInUse([key(primary, openPGP: true)], unreadable: true) == .primary)
     }
 }
